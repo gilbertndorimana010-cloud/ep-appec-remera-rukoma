@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createClient as createServerSupabaseClient } from "@/utils/supabase/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -35,7 +35,7 @@ export async function GET() {
 
   const { data: teachers, error: teacherError } = await access.db
     .from("teachers")
-    .select("id,full_name,email,subject")
+    .select("id,full_name,email,phone,subject")
     .order("created_at", { ascending: false });
 
   if (teacherError) {

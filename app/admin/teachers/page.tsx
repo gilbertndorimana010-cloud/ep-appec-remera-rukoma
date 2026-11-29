@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
@@ -7,6 +7,7 @@ type Teacher = {
   id: string;
   full_name: string;
   email: string;
+  phone: string | null;
   subject: string | null;
   classes: string[];
 };
@@ -61,6 +62,8 @@ export default function AdminTeachersPage() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [savingAssignment, setSavingAssignment] = useState("");
+  const [editingPhone, setEditingPhone] = useState<Record<string, string>>({});
+  const [savingPhone, setSavingPhone] = useState("");
 
   async function loadTeachers() {
     setLoading(true);
@@ -299,6 +302,46 @@ export default function AdminTeachersPage() {
     }
   }
 
+  async function saveTeacherPhone(teacherId: string) {
+    const newPhone = (editingPhone[teacherId] ?? "").trim();
+
+    if (!newPhone) {
+      setMessage("Enter the teacher's phone number.");
+      return;
+    }
+
+    setSavingPhone(teacherId);
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/admin/update-teacher-phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ teacherId, phone: newPhone }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not update phone number.");
+      }
+
+      setMessage("Teacher phone number and login username updated successfully.");
+      setEditingPhone((previous) => {
+        const next = { ...previous };
+        delete next[teacherId];
+        return next;
+      });
+
+      await loadTeachers();
+    } catch (error) {
+      setMessage(
+        "Error: " + (error instanceof Error ? error.message : "Could not update phone number.")
+      );
+    } finally {
+      setSavingPhone("");
+    }
+  }
   async function deleteTeacher(id: string) {
     if (!window.confirm("Are you sure you want to delete this teacher?")) return;
 
@@ -542,6 +585,32 @@ export default function AdminTeachersPage() {
                         </h3>
                         <p style={{ margin: "7px 0", color: "#475569" }}>
                           {teacher.email}
+                        </p>
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center", margin: "9px 0" }}>
+                          <input
+                            type="tel"
+                            value={editingPhone[teacher.id] ?? teacher.phone ?? ""}
+                            onChange={(event) =>
+                              setEditingPhone((previous) => ({
+                                ...previous,
+                                [teacher.id]: event.target.value,
+                              }))
+                            }
+                            placeholder="Teacher login phone number"
+                            style={{ ...inputStyle, maxWidth: "230px" }}
+                            aria-label={`Phone number for ${teacher.full_name}`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => saveTeacherPhone(teacher.id)}
+                            disabled={savingPhone === teacher.id}
+                            style={{ ...deleteButtonStyle, background: "#123c69", opacity: savingPhone === teacher.id ? 0.6 : 1 }}
+                          >
+                            {savingPhone === teacher.id ? "Saving..." : "Save Phone"}
+                          </button>
+                        </div>
+                        <p style={{ margin: "3px 0 7px", color: "#64748b", fontSize: "12px" }}>
+                          This phone number is the teacher's login username.
                         </p>
                         <p style={{ margin: 0, color: "#64748b", fontSize: "13px" }}>
                           Profile subject: {teacher.subject || "-"}

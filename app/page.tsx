@@ -1,4 +1,4 @@
-﻿
+
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./page.module.css";
@@ -115,9 +115,9 @@ export default async function HomePage() {
                 <div className={styles.sideTitle}>Learning Navigation</div>
                 <div className={styles.sideBody}>
                   <Link href="/" className={styles.sideLink}>Home</Link>
-                  <Link href="/student" className={styles.sideLink}>Student Dashboard</Link>
-                  <Link href="/teacher" className={styles.sideLink}>Teacher Dashboard</Link>
-                  <Link href="/admin" className={styles.sideLink}>Administration</Link>
+                  <Link href="/login" className={styles.sideLink}>Student Dashboard</Link>
+                  <Link href="/teacher/login" className={styles.sideLink}>Teacher Dashboard</Link>
+                  <Link href="/admin/login" className={styles.sideLink}>Administration</Link>
                   <Link href="/student/courses" className={styles.sideLink}>All Courses</Link>
                   <Link href="/classes" className={styles.sideLink}>Class Groups</Link>
                   <Link href="/student/materials" className={styles.sideLink}>Learning Materials</Link>
@@ -316,13 +316,13 @@ export default async function HomePage() {
                 </div>
 
                 <div className={styles.quickAccess}>
-                  <Link href="/student" className={styles.quickCard}>
+                  <Link href="/login" className={styles.quickCard}>
                     Student Portal â†’
                   </Link>
-                  <Link href="/teacher" className={styles.quickCard}>
+                  <Link href="/teacher/login" className={styles.quickCard}>
                     Teacher Portal â†’
                   </Link>
-                  <Link href="/admin" className={styles.quickCard}>
+                  <Link href="/admin/login" className={styles.quickCard}>
                     Admin Portal â†’
                   </Link>
                 </div>

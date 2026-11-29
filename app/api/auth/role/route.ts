@@ -1,4 +1,5 @@
-﻿import { NextResponse } from "next/server";
+﻿
+import { NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 
 export async function GET() {
@@ -27,7 +28,7 @@ export async function GET() {
       return NextResponse.json({ role: "admin" });
     }
 
-    // Check teacher account.
+    // Check teacher account using Auth user ID.
     const { data: teacher, error: teacherError } = await supabase
       .from("teachers")
       .select("id")
@@ -46,11 +47,11 @@ export async function GET() {
       return NextResponse.json({ role: "teacher" });
     }
 
-    // Check student account.
+    // Check student account using Auth user ID.
     const { data: student, error: studentError } = await supabase
       .from("students")
       .select("id")
-      .eq("email", user.email ?? "")
+      .eq("id", user.id)
       .maybeSingle();
 
     if (studentError) {

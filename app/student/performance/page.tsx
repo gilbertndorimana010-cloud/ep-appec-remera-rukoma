@@ -1,6 +1,36 @@
+﻿"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 export default function PerformancePage() {
+  const [quizResults, setQuizResults] = useState<any[]>([]);
+  const [quizLoading, setQuizLoading] = useState(true);
+  const [quizError, setQuizError] = useState("");
+
+  useEffect(() => {
+    async function loadQuizResults() {
+      try {
+        const response = await fetch("/api/quiz-results", {
+          cache: "no-store",
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Could not load assessment history.");
+        }
+
+        setQuizResults(data.results || []);
+      } catch (error: any) {
+        setQuizError(error.message || "Could not load assessment history.");
+      } finally {
+        setQuizLoading(false);
+      }
+    }
+
+    loadQuizResults();
+  }, []);
+
   return (
     <main className="student-performance-page">
 
@@ -94,9 +124,7 @@ export default function PerformancePage() {
 
           <div className="performance-stat-card">
 
-            <div className="performance-stat-icon">
-              📚
-            </div>
+            <div className="performance-stat-icon">LEARNING</div>
 
             <strong>
               1
@@ -111,9 +139,7 @@ export default function PerformancePage() {
 
           <div className="performance-stat-card">
 
-            <div className="performance-stat-icon">
-              📖
-            </div>
+            <div className="performance-stat-icon">LESSONS</div>
 
             <strong>
               14
@@ -128,9 +154,7 @@ export default function PerformancePage() {
 
           <div className="performance-stat-card">
 
-            <div className="performance-stat-icon">
-              ✓
-            </div>
+            <div className="performance-stat-icon">PROGRESS</div>
 
             <strong>
               72%
@@ -145,9 +169,7 @@ export default function PerformancePage() {
 
           <div className="performance-stat-card">
 
-            <div className="performance-stat-icon">
-              🏆
-            </div>
+            <div className="performance-stat-icon">STATUS</div>
 
             <strong>
               Good
@@ -179,7 +201,7 @@ export default function PerformancePage() {
               </h3>
 
               <p>
-                Primary 6 · 14 Lessons
+                Your Class  14 Lessons
               </p>
 
             </div>
@@ -237,18 +259,108 @@ export default function PerformancePage() {
             href="/student/courses"
             className="performance-continue-btn"
           >
-            Continue Learning →
+            Continue Learning
           </Link>
 
         </div>
 
 
-        {/* MOTIVATION */}
+          {/* PERMANENT QUIZ HISTORY */}
+        <div className="performance-course-card" style={{ marginTop: "32px" }}>
+          <div className="performance-course-header">
+            <div>
+              <span>ASSESSMENT RECORDS</span>
+              <h3>Quiz Results &amp; History</h3>
+              <p>Your submitted assessments and saved results</p>
+            </div>
+            <div className="performance-circle">
+              {quizResults.length}
+            </div>
+          </div>
+
+          {quizLoading && <p>Loading your assessment records...</p>}
+
+          {quizError && (
+            <p role="alert" style={{ color: "#b91c1c" }}>{quizError}</p>
+          )}
+
+          {!quizLoading && !quizError && quizResults.length === 0 && (
+            <p>You have no submitted assessments yet. Your results will appear here after you complete a quiz.</p>
+          )}
+
+          <div style={{ display: "grid", gap: "16px", marginTop: "20px" }}>
+            {quizResults.map((result, index) => (
+              <div
+                key={result.id || `${result.quizId}-${index}`}
+                style={{
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "12px",
+                  padding: "18px",
+                  background: "#ffffff",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
+                  <div>
+                    <strong>{result.quizTitle || "Assessment"}</strong>
+                    <p style={{ margin: "6px 0", color: "#64748b" }}>
+                      Attempt {result.attempt_number || index + 1}
+                    </p>
+                  </div>
+                  <strong style={{ fontSize: "22px" }}>
+                    {Number(result.percentage || 0)}%
+                  </strong>
+                </div>
+
+                <p>
+                  Score: {Number(result.score || 0)} / {Number(result.total_marks ?? result.totalMarks ?? 0)}
+                </p>
+
+                <p style={{ color: "#64748b", fontSize: "13px" }}>
+                  Submitted: {result.createdAt || result.submitted_at || result.created_at
+                    ? new Date(result.createdAt || result.submitted_at || result.created_at).toLocaleString()
+                    : "Date unavailable"}
+                </p>
+
+                <p style={{ marginBottom: "8px" }}>
+                  {result.feedback || "Your assessment result has been saved."}
+                </p>
+
+                {result.answers?.pendingReview && (
+                  <p style={{ color: "#b45309", fontWeight: 600 }}>
+                    Some answers are awaiting teacher review.
+                  </p>
+                )}
+
+                {Array.isArray(result.answers?.graded) && (
+                  <details style={{ marginTop: "10px" }}>
+                    <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+                      View answer feedback
+                    </summary>
+                    <div style={{ marginTop: "10px" }}>
+                      {result.answers.graded.map((answer: any, answerIndex: number) => (
+                        <p key={answer.questionId || answerIndex}>
+                          Question {answerIndex + 1}:{" "}
+                          {answer.awaitingReview
+                            ? "Awaiting teacher review"
+                            : answer.correct
+                              ? "Correct"
+                              : "Incorrect"}
+                          {answer.explanation ? `  ${answer.explanation}` : ""}
+                        </p>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      {/* MOTIVATION */}
 
         <div className="performance-motivation">
 
           <div className="performance-motivation-icon">
-            🎓
+            
           </div>
 
           <div>
@@ -283,7 +395,7 @@ export default function PerformancePage() {
         </strong>
 
         <span>
-          © 2026 · District Kamonyi · Sector Rukoma
+           2026  District Kamonyi  Sector Rukoma
         </span>
 
       </footer>
@@ -291,3 +403,5 @@ export default function PerformancePage() {
     </main>
   );
 }
+
+

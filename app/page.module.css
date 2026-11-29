@@ -1,4 +1,4 @@
-.home {
+﻿.home {
   min-height: 100vh;
   background: #f4f7fb;
   color: #243247;
@@ -579,3 +579,141 @@
     padding: 20px;
   }
 }
+
+.logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+
+/* Public school photo gallery - professional mosaic layout */
+.galleryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 115px;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.galleryItem {
+  grid-row: span 2;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e3eaf2;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(25, 55, 90, 0.07);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.galleryItem:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 26px rgba(25, 55, 90, 0.13);
+}
+
+.galleryItem:nth-child(7n + 1) {
+  grid-column: span 2;
+  grid-row: span 3;
+}
+
+.galleryImageFrame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #f1f4f8;
+}
+
+.galleryImage {
+  object-fit: contain;
+  padding: 5px;
+}
+
+@media (max-width: 900px) {
+  .galleryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 130px;
+  }
+}
+
+@media (max-width: 600px) {
+  .galleryGrid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: auto;
+    gap: 14px;
+  }
+
+  .galleryItem,
+  .galleryItem:nth-child(7n + 1) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .galleryImageFrame {
+    aspect-ratio: 4 / 3;
+    height: auto;
+  }
+}
+/* Distributed school photographs */
+.photoStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0 30px;
+  align-items: stretch;
+}
+
+.photoTile {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e3eaf2;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(25, 55, 90, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.photoTile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(25, 55, 90, 0.13);
+}
+
+.photoFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #f1f4f8;
+}
+
+.photoImage {
+  object-fit: contain;
+  padding: 5px;
+}
+
+@media (max-width: 800px) {
+  .photoStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .photoStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 18px 0 24px;
+  }
+
+  .photoTile {
+    border-radius: 10px;
+  }
+}
+

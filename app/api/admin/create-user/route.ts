@@ -1,10 +1,12 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js";
 import { createClient as createServerSupabaseClient } from "@/utils/supabase/server";
 
 type CreateUserRequest = {
-  full_name: string;
-  email: string;
+  full_name?: string;
+  email?: string;
+  phone?: string;
+  staff_member_id?: string;
   password: string;
   role: "teacher" | "student";
   subject?: string;
@@ -12,11 +14,27 @@ type CreateUserRequest = {
   username?: string;
 };
 
+function normalizePhone(value: string) {
+  let digits = value.replace(/\D/g, "");
+
+  if (digits.startsWith("00")) digits = digits.slice(2);
+
+  if (digits.startsWith("0") && digits.length === 10) {
+    digits = "250" + digits.slice(1);
+  } else if (digits.startsWith("7") && digits.length === 9) {
+    digits = "250" + digits;
+  }
+
+  return digits;
+}
+
 export async function POST(request: Request) {
   try {
-    // Verify the signed-in administrator.
     const supabase = await createServerSupabaseClient();
-    const { data: { user }, error: sessionError } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: sessionError,
+    } = await supabase.auth.getUser();
 
     if (sessionError || !user) {
       return NextResponse.json(
@@ -35,10 +53,11 @@ export async function POST(request: Request) {
     }
 
     const body: CreateUserRequest = await request.json();
-
     const {
       full_name,
       email,
+      phone,
+      staff_member_id,
       password,
       role,
       subject,
@@ -46,31 +65,6 @@ export async function POST(request: Request) {
       username,
     } = body;
 
-    // Validate full name
-    if (!full_name || !full_name.trim()) {
-      return NextResponse.json(
-        { error: "Full name is required." },
-        { status: 400 }
-      );
-    }
-
-    // Validate email
-    if (!email || !email.trim()) {
-      return NextResponse.json(
-        { error: "Email is required." },
-        { status: 400 }
-      );
-    }
-
-    // Validate password
-    if (!password || password.length < 6) {
-      return NextResponse.json(
-        { error: "Password must be at least 6 characters." },
-        { status: 400 }
-      );
-    }
-
-    // Validate role
     if (role !== "teacher" && role !== "student") {
       return NextResponse.json(
         { error: "Invalid user role." },
@@ -78,25 +72,37 @@ export async function POST(request: Request) {
       );
     }
 
-    // Get Supabase environment variables
+    if (!password || password.length < 6) {
+      return NextResponse.json(
+        { error: "Password must be at least 6 characters." },
+        { status: 400 }
+      );
+    }
+
+    if (role === "student" && (!email || !email.trim())) {
+      return NextResponse.json(
+        { error: "Student email is required." },
+        { status: 400 }
+      );
+    }
+
+    if (role === "teacher" && (!phone || !staff_member_id)) {
+      return NextResponse.json(
+        { error: "Select an official teacher and enter their phone number." },
+        { status: 400 }
+      );
+    }
+
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
 
-    if (!supabaseUrl) {
+    if (!supabaseUrl || !supabaseSecretKey) {
       return NextResponse.json(
-        { error: "NEXT_PUBLIC_SUPABASE_URL is missing." },
+        { error: "Server authentication is not configured." },
         { status: 500 }
       );
     }
 
-    if (!supabaseSecretKey) {
-      return NextResponse.json(
-        { error: "SUPABASE_SECRET_KEY is missing." },
-        { status: 500 }
-      );
-    }
-
-    // Create Supabase admin client
     const supabaseAdmin = createSupabaseAdminClient(
       supabaseUrl,
       supabaseSecretKey,
@@ -108,15 +114,83 @@ export async function POST(request: Request) {
       }
     );
 
-    // Create Supabase Auth user
+    let accountName = full_name?.trim() || "";
+    let accountEmail = email?.trim().toLowerCase() || "";
+    let normalizedPhone = "";
+
+    if (role === "teacher") {
+      normalizedPhone = normalizePhone(phone || "");
+
+      if (normalizedPhone.length < 9 || normalizedPhone.length > 15) {
+        return NextResponse.json(
+          { error: "Enter a valid teacher phone number." },
+          { status: 400 }
+        );
+      }
+
+      const { data: staffMember, error: staffError } = await supabaseAdmin
+        .from("staff_members")
+        .select("id,full_name,category,academic_year,teacher_id,is_active")
+        .eq("id", staff_member_id)
+        .maybeSingle();
+
+      if (staffError) throw staffError;
+
+      if (
+        !staffMember ||
+        staffMember.category !== "Teacher" ||
+        staffMember.academic_year !== "2026/2027" ||
+        staffMember.is_active !== true
+      ) {
+        return NextResponse.json(
+          { error: "The selected active teacher was not found in the 2026/2027 staff register." },
+          { status: 400 }
+        );
+      }
+
+      if (staffMember.teacher_id) {
+        return NextResponse.json(
+          { error: "This staff member already has a linked teacher account." },
+          { status: 409 }
+        );
+      }
+
+      accountName = staffMember.full_name;
+
+      const { data: existingTeachers, error: phoneLookupError } =
+        await supabaseAdmin
+          .from("teachers")
+          .select("id,phone");
+
+      if (phoneLookupError) throw phoneLookupError;
+
+      const phoneAlreadyUsed = (existingTeachers || []).some(
+        (teacher) =>
+          teacher.phone &&
+          normalizePhone(String(teacher.phone)) === normalizedPhone
+      );
+
+      if (phoneAlreadyUsed) {
+        return NextResponse.json(
+          { error: "This phone number is already registered to a teacher." },
+          { status: 409 }
+        );
+      }
+
+      // This internal identifier is only for Supabase authentication.
+      // Teachers sign in using their phone number, not this email.
+      accountEmail = `teacher-${normalizedPhone}@epappec.invalid`;
+    }
+
     const { data: authData, error: authError } =
       await supabaseAdmin.auth.admin.createUser({
-        email: email.trim(),
+        email: accountEmail,
         password,
         email_confirm: true,
         user_metadata: {
-          full_name: full_name.trim(),
+          full_name: accountName,
           role,
+          ...(role === "teacher" ? { phone: normalizedPhone } : {}),
         },
       });
 
@@ -124,7 +198,12 @@ export async function POST(request: Request) {
       console.error("Supabase Auth error:", authError);
 
       return NextResponse.json(
-        { error: authError.message },
+        {
+          error:
+            role === "teacher"
+              ? "Unable to create this teacher login. Check whether the phone number is already registered."
+              : authError.message,
+        },
         { status: 400 }
       );
     }
@@ -138,51 +217,59 @@ export async function POST(request: Request) {
 
     const userId = authData.user.id;
 
-    // =========================
-    // CREATE TEACHER RECORD
-    // =========================
     if (role === "teacher") {
       const { error: teacherError } = await supabaseAdmin
         .from("teachers")
         .insert({
           id: userId,
-          full_name: full_name.trim(),
-          email: email.trim(),
+          full_name: accountName,
+          email: accountEmail,
+          phone: normalizedPhone,
           subject: subject?.trim() || null,
         });
 
       if (teacherError) {
-        console.error("Teacher database error:", teacherError);
-
-        // Delete Auth account if database insert fails
         await supabaseAdmin.auth.admin.deleteUser(userId);
+        console.error("Teacher database error:", teacherError);
 
         return NextResponse.json(
           { error: teacherError.message },
           { status: 400 }
         );
       }
+
+      const { data: linkedStaff, error: linkError } = await supabaseAdmin
+        .from("staff_members")
+        .update({ teacher_id: userId })
+        .eq("id", staff_member_id)
+        .is("teacher_id", null)
+        .select("id");
+
+      if (linkError || !linkedStaff || linkedStaff.length === 0) {
+        await supabaseAdmin.from("teachers").delete().eq("id", userId);
+        await supabaseAdmin.auth.admin.deleteUser(userId);
+
+        return NextResponse.json(
+          { error: "The staff record could not be linked. No new account was kept." },
+          { status: 409 }
+        );
+      }
     }
 
-    // =========================
-    // CREATE STUDENT RECORD
-    // =========================
     if (role === "student") {
       const { error: studentError } = await supabaseAdmin
         .from("students")
         .insert({
           id: userId,
-          full_name: full_name.trim(),
-          email: email.trim(),
+          full_name: accountName,
+          email: accountEmail,
           class_name: class_name?.trim() || null,
           username: username?.trim() || null,
         });
 
       if (studentError) {
-        console.error("Student database error:", studentError);
-
-        // Delete Auth account if database insert fails
         await supabaseAdmin.auth.admin.deleteUser(userId);
+        console.error("Student database error:", studentError);
 
         return NextResponse.json(
           { error: studentError.message },
@@ -191,20 +278,16 @@ export async function POST(request: Request) {
       }
     }
 
-    // =========================
-    // SUCCESS
-    // =========================
     return NextResponse.json(
       {
         success: true,
         message:
           role === "teacher"
-            ? "Teacher account created successfully."
+            ? "Teacher account created and linked successfully."
             : "Student account created successfully.",
         user: {
           id: userId,
-          full_name: full_name.trim(),
-          email: email.trim(),
+          full_name: accountName,
           role,
         },
       },
@@ -214,9 +297,7 @@ export async function POST(request: Request) {
     console.error("Create user error:", error);
 
     return NextResponse.json(
-      {
-        error: "An unexpected server error occurred.",
-      },
+      { error: "An unexpected server error occurred." },
       { status: 500 }
     );
   }

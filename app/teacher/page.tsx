@@ -1,333 +1,142 @@
-﻿import Link from "next/link";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/utils/supabase/server";
 
-export default function TeacherPage() {
+export const dynamic = "force-dynamic";
+
+export default async function TeacherPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) redirect("/teacher/login");
+
+  const { data: teacher } = await supabase
+    .from("teachers")
+    .select("id,full_name,auth_user_id")
+    .or(`id.eq.${user.id},auth_user_id.eq.${user.id}`)
+    .maybeSingle();
+
+  if (!teacher) {
+    return (
+      <main style={{ maxWidth: 900, margin: "50px auto", padding: 24 }}>
+        <h1>Teacher account not linked</h1>
+        <p>Please contact the school administrator to link your teacher account.</p>
+      </main>
+    );
+  }
+
+  const [{ data: classRows }, { data: assignmentRows }] = await Promise.all([
+    supabase
+      .from("teacher_classes")
+      .select("class_name")
+      .eq("teacher_id", teacher.id),
+    supabase
+      .from("teacher_subject_assignments")
+      .select("class_subject_id")
+      .eq("teacher_id", teacher.id),
+  ]);
+
+  const classes = [...new Set((classRows || []).map((item) => item.class_name))];
+  const subjectIds = [...new Set((assignmentRows || []).map((item) => item.class_subject_id))];
+
+  const { data: subjects } = subjectIds.length
+    ? await supabase
+        .from("class_subjects")
+        .select("id,class_name,subject_name")
+        .in("id", subjectIds)
+        .eq("is_active", true)
+        .order("class_name")
+        .order("subject_name")
+    : { data: [] };
+
+  const { data: learners } = classes.length
+    ? await supabase
+        .from("students")
+        .select("id,class_name")
+        .in("class_name", classes)
+    : { data: [] };
+
+  const subjectCount = (subjects || []).length;
+  const learnerCount = (learners || []).length;
+  const teacherName = teacher.full_name || user.email || "Teacher";
+
   return (
-    <main className="teacher-dashboard-page">
-      {/* SIDEBAR */}
-      <aside className="teacher-sidebar">
-        <Link href="/teacher" className="teacher-brand">
-          <div className="teacher-brand-mark">EP</div>
-
-          <div>
-            <strong>EP APPEC</strong>
-            <span>Remera Rukoma</span>
-          </div>
-        </Link>
-
-        <div className="teacher-sidebar-label">
-          TEACHER PORTAL
+    <main style={{ maxWidth: 1150, margin: "0 auto", padding: "30px 20px", color: "#172033" }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+        <div>
+          <p style={{ color: "#64748b", fontSize: 12, fontWeight: 800, letterSpacing: 1 }}>EP APPEC REMERA RUKOMA</p>
+          <h1 style={{ fontSize: 30, fontWeight: 800 }}>Welcome, {teacherName}</h1>
+          <p style={{ color: "#64748b", marginTop: 6 }}>Your teaching dashboard and assigned responsibilities.</p>
         </div>
+        <Link href="/" style={{ color: "#155eef", fontWeight: 700 }}>School Home</Link>
+      </header>
 
-        <nav className="teacher-sidebar-nav">
-          <Link
-            href="/teacher"
-            className="teacher-active-link"
-          >
-            <span>âŒ‚</span>
-            Dashboard
-          </Link>
-
-          <Link href="/teacher/courses">
-            <span>ðŸ“š</span>
-            Courses
-          </Link>
-
-          <Link href="/student/assignments">
-            <span>ðŸ“</span>
-            Assignments
-          </Link>
-
-          <Link href="/student/materials">
-            <span>ðŸ“–</span>
-            Learning Materials
-          </Link>
-
-          <Link href="/student/performance">
-            <span>ðŸ“Š</span>
-            Student Performance
-          </Link>
-        </nav>
-
-        <div className="teacher-sidebar-bottom">
-          <Link href="/">
-            <span>ðŸ </span>
-            School Home
-          </Link>
-
-          <Link href="/">
-            <span>â†ª</span>
-            Logout
-          </Link>
-        </div>
-      </aside>
-
-      {/* MAIN */}
-      <section className="teacher-main">
-        {/* TOP BAR */}
-        <header className="teacher-topbar">
-          <div>
-            <span>TEACHER DASHBOARD</span>
-
-            <h1>
-              Good morning, NDORIMANA Gilbert
-            </h1>
+      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 14, margin: "28px 0" }}>
+        {[
+          ["Assigned Classes", classes.length],
+          ["Assigned Subjects", subjectCount],
+          ["Learners in Your Classes", learnerCount],
+        ].map(([label, value]) => (
+          <div key={String(label)} style={{ padding: 20, border: "1px solid #e2e8f0", borderRadius: 12, background: "white" }}>
+            <strong style={{ display: "block", fontSize: 30 }}>{value}</strong>
+            <span style={{ color: "#64748b" }}>{label}</span>
           </div>
-
-          <div className="teacher-profile">
-            <div className="teacher-avatar">
-              G
-            </div>
-
-            <div>
-              <strong>NDORIMANA Gilbert</strong>
-
-              <span>
-                Mathematics Teacher
-              </span>
-            </div>
-          </div>
-        </header>
-
-        {/* WELCOME */}
-        <section className="teacher-welcome">
-          <div>
-            <span>
-              EP APPEC REMERA RUKOMA
-            </span>
-
-            <h2>
-              Manage your classroom
-              <br />
-              <strong>with confidence.</strong>
-            </h2>
-
-            <p>
-              Create lessons, manage assignments, share
-              learning materials and monitor your students'
-              progress from one organized dashboard.
-            </p>
-          </div>
-
-          <div className="teacher-welcome-icon">
-            ðŸ‘¨â€ðŸ«
-          </div>
-        </section>
-
-        {/* STATISTICS */}
-        <section className="teacher-stats">
-          <div className="teacher-stat">
-            <div className="teacher-stat-icon">
-              ðŸ“š
-            </div>
-
-            <div>
-              <strong>1</strong>
-              <span>Active Course</span>
-            </div>
-          </div>
-
-          <div className="teacher-stat">
-            <div className="teacher-stat-icon">
-              ðŸ“–
-            </div>
-
-            <div>
-              <strong>14</strong>
-              <span>Lessons</span>
-            </div>
-          </div>
-
-          <div className="teacher-stat">
-            <div className="teacher-stat-icon">
-              ðŸ‘¨â€ðŸŽ“
-            </div>
-
-            <div>
-              <strong>32</strong>
-              <span>Students</span>
-            </div>
-          </div>
-
-          <div className="teacher-stat">
-            <div className="teacher-stat-icon">
-              ðŸ“
-            </div>
-
-            <div>
-              <strong>6</strong>
-              <span>Assignments</span>
-            </div>
-          </div>
-        </section>
-
-        {/* QUICK ACTIONS */}
-        <section className="teacher-section">
-          <div className="teacher-section-heading">
-            <div>
-              <span>MANAGEMENT</span>
-
-              <h2>
-                Quick Actions
-              </h2>
-            </div>
-          </div>
-
-          <div className="teacher-actions-grid">
-            <Link
-              href="/teacher/courses"
-              className="teacher-action-card"
-            >
-              <div className="teacher-action-icon">
-                ðŸ“š
-              </div>
-
-              <h3>
-                Manage Courses
-              </h3>
-
-              <p>
-                Organize courses and access your lesson
-                content.
-              </p>
-
-              <span>
-                Open Courses â†’
-              </span>
-            </Link>
-
-            <Link
-              href="/student/assignments"
-              className="teacher-action-card"
-            >
-              <div className="teacher-action-icon">
-                ðŸ“
-              </div>
-
-              <h3>
-                Assignments
-              </h3>
-
-              <p>
-                Create and manage academic assignments.
-              </p>
-
-              <span>
-                Manage Assignments â†’
-              </span>
-            </Link>
-
-            <Link
-              href="/student/materials"
-              className="teacher-action-card"
-            >
-              <div className="teacher-action-icon">
-                ðŸ“–
-              </div>
-
-              <h3>
-                Learning Materials
-              </h3>
-
-              <p>
-                Organize notes, exercises and resources.
-              </p>
-
-              <span>
-                Manage Materials â†’
-              </span>
-            </Link>
-
-            <Link
-              href="/student/performance"
-              className="teacher-action-card"
-            >
-              <div className="teacher-action-icon">
-                ðŸ“Š
-              </div>
-
-              <h3>
-                Student Performance
-              </h3>
-
-              <p>
-                Monitor student progress and academic
-                results.
-              </p>
-
-              <span>
-                View Performance â†’
-              </span>
-            </Link>
-          </div>
-        </section>
-
-        {/* COURSE OVERVIEW */}
-        <section className="teacher-section">
-          <div className="teacher-section-heading">
-            <div>
-              <span>CURRENT COURSE</span>
-
-              <h2>
-                Mathematics Â· Primary 6
-              </h2>
-            </div>
-
-            <span className="teacher-course-status">
-              ACTIVE
-            </span>
-          </div>
-
-          <div className="teacher-course-overview">
-            <div className="teacher-course-main">
-              <div className="teacher-course-icon">
-                ðŸ“š
-              </div>
-
-              <div>
-                <h3>
-                  Mathematics
-                </h3>
-
-                <p>
-                  Primary 6 Â· 14 lessons
-                </p>
-              </div>
-            </div>
-
-            <div className="teacher-course-progress">
-              <span>
-                COURSE PROGRESS
-              </span>
-
-              <strong>
-                72%
-              </strong>
-
-              <div>
-                <i></i>
-              </div>
-            </div>
-
-            <Link
-              href="/teacher/courses"
-              className="teacher-course-button"
-            >
-              Open Course â†’
-            </Link>
-          </div>
-        </section>
-
-        {/* FOOTER */}
-        <footer className="teacher-footer">
-          <strong>
-            EP APPEC Remera Rukoma
-          </strong>
-
-          <span>
-            Teacher Portal Â· Â© 2026
-          </span>
-        </footer>
+        ))}
       </section>
+
+      <section style={{ marginBottom: 30 }}>
+        <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 14 }}>Your Classes and Subjects</h2>
+        {classes.length === 0 ? (
+          <p style={{ padding: 20, background: "#fff7ed", borderRadius: 10 }}>No classes have been assigned to your account yet. Contact the administrator.</p>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 14 }}>
+            {classes.map((className) => {
+              const classSubjects = (subjects || []).filter((subject) => subject.class_name === className);
+              const classLearners = (learners || []).filter((learner) => learner.class_name === className).length;
+              return (
+                <article key={className} style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
+                  <h3 style={{ fontSize: 20, fontWeight: 800 }}>{className}</h3>
+                  <p style={{ color: "#64748b", margin: "6px 0 12px" }}>{classLearners} learners</p>
+                  {classSubjects.length ? (
+                    <ul style={{ paddingLeft: 20, marginBottom: 14 }}>
+                      {classSubjects.map((subject) => <li key={subject.id}>{subject.subject_name}</li>)}
+                    </ul>
+                  ) : (
+                    <p style={{ color: "#b45309" }}>No subjects assigned in this class.</p>
+                  )}
+                  <Link href="/teacher/academic-marks" style={{ color: "#155eef", fontWeight: 700 }}>Open examination marks</Link>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 14 }}>Teacher Tools</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14 }}>
+          <Link href="/teacher/academic-marks" style={{ display: "block", padding: 20, borderRadius: 12, background: "#eff6ff", color: "#1e40af", textDecoration: "none", fontWeight: 800 }}>
+            Examination Marks
+            <p style={{ fontWeight: 400, marginTop: 8 }}>Enter official mid-term and end-of-term marks.</p>
+          </Link>
+          <Link href="/teacher/assessments" style={{ display: "block", padding: 20, borderRadius: 12, background: "#f0fdfa", color: "#115e59", textDecoration: "none", fontWeight: 800 }}>
+            Quizzes and Assessments
+            <p style={{ fontWeight: 400, marginTop: 8 }}>Manage online quizzes separately from school examination marks.</p>
+          </Link>
+          <Link href="/teacher/assignments" style={{ display: "block", padding: 20, borderRadius: 12, background: "#fff7ed", color: "#9a3412", textDecoration: "none", fontWeight: 800 }}>
+            Homework and Exercises
+            <p style={{ fontWeight: 400, marginTop: 8 }}>Create daily homework, set due dates, and manage student submissions.</p>
+          </Link>
+          <Link href="/teacher/courses" style={{ display: "block", padding: 20, borderRadius: 12, background: "#f8fafc", color: "#334155", textDecoration: "none", fontWeight: 800 }}>
+            Courses and Lessons
+            <p style={{ fontWeight: 400, marginTop: 8 }}>Manage learning content and lessons.</p>
+          </Link>
+        </div>
+      </section>
+
+      <footer style={{ marginTop: 40, paddingTop: 18, borderTop: "1px solid #e2e8f0", color: "#64748b" }}>
+        EP APPEC Remera Rukoma | Teacher Portal
+      </footer>
     </main>
   );
 }

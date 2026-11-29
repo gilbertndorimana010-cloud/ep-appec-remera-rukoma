@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import { useEffect, useState } from "react";
@@ -82,7 +82,7 @@ export default function AdminDashboardPage() {
               fontSize: "32px",
             }}
           >
-            🛠️ Admin Dashboard
+            Admin Dashboard
           </h1>
 
           <p
@@ -105,7 +105,7 @@ export default function AdminDashboardPage() {
             borderRadius: "6px",
           }}
         >
-          ← Website
+          Back to Website
         </Link>
       </header>
 
@@ -128,25 +128,25 @@ export default function AdminDashboardPage() {
           <StatCard
             title="Students"
             value={loading ? "..." : String(studentCount)}
-            icon="👨‍🎓"
+            icon="STUDENTS"
           />
 
           <StatCard
             title="Teachers"
             value={loading ? "..." : String(teacherCount)}
-            icon="👨‍🏫"
+            icon="TEACHERS"
           />
 
           <StatCard
             title="Courses"
             value={loading ? "..." : String(courseCount)}
-            icon="📚"
+            icon="COURSES"
           />
 
           <StatCard
             title="Platform"
             value="Active"
-            icon="🌐"
+            icon="ACTIVE"
           />
         </div>
 
@@ -178,51 +178,77 @@ export default function AdminDashboardPage() {
           >
             <ManagementCard
               href="/admin/students"
-              icon="👨‍🎓"
+              icon="STUDENTS"
               title="Manage Students"
               description="Add, view and remove students."
             />
 
             <ManagementCard
               href="/admin/teachers"
-              icon="👨‍🏫"
+              icon="TEACHERS"
               title="Manage Teachers"
               description="Add, view and remove teachers."
             />
 
             <ManagementCard
               href="/admin/courses"
-              icon="📚"
+              icon="COURSES"
               title="Manage Courses"
               description="Create and manage learning courses."
             />
 
             <ManagementCard
               href="/admin/lessons"
-              icon="📖"
+              icon="LESSONS"
               title="Manage Lessons"
               description="Create and manage lessons."
             />
 
             <ManagementCard
               href="/admin/assignments"
-              icon="📝"
+              icon="ASSIGNMENTS"
               title="Assignments"
               description="Create and manage assignments."
             />
 
             <ManagementCard
               href="/admin/quizzes"
-              icon="❓"
+              icon="QUIZZES"
               title="Quizzes"
               description="Create and manage quizzes."
             />
 
             <ManagementCard
               href="/admin/materials"
-              icon="📚"
+              icon="MATERIALS"
               title="Learning Materials"
               description="Upload and manage books, PDFs, photos and videos."
+            />
+            <ManagementCard
+              href="/admin/announcements"
+              icon="NEWS"
+              title="School Announcements"
+              description="Create, publish and manage official school notices."
+            />
+
+            <ManagementCard
+              href="/admin/events"
+              icon="EVENTS"
+              title="School Events"
+              description="Schedule and manage school events and important dates."
+            />
+            <ManagementCard
+              href="/admin/bulletins"
+              icon="REPORTS"
+              title="Academic Reports / Bulletins"
+              description="Manage mid-term and end-of-term marks, report cards, grading and publication."
+            />
+
+            <ManagementCard
+              href="/admin/school-log"
+              icon="SCHOOL LOG"
+              title="School Log"
+              description="Record daily activities, attendance, academic matters, discipline and administration."
             />
           </div>
         </div>
@@ -238,7 +264,7 @@ export default function AdminDashboardPage() {
           fontSize: "14px",
         }}
       >
-        © 2026 EP APPEC Remera Rukoma · District Kamonyi · Sector Rukoma
+        Copyright 2026 EP APPEC Remera Rukoma | District Kamonyi | Sector Rukoma
       </footer>
     </main>
   );
@@ -347,4 +373,8 @@ function ManagementCard({
     </Link>
   );
 }
+
+
+
+
 

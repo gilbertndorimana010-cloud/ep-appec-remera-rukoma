@@ -2,9 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/utils/supabase/client";
 
-const supabase = createClient();
 
 type Assignment = {
   id: string;
@@ -37,37 +35,27 @@ export default function AdminAssignmentsPage() {
 
   async function loadData() {
     setLoading(true);
+    try {
+      const response = await fetch("/api/admin/assignments", {
+        cache: "no-store",
+      });
+      const result = await response.json();
 
-    // LOAD COURSES
-    const { data: courseData, error: courseError } = await supabase
-      .from("courses")
-      .select("id, title")
-      .order("title", { ascending: true });
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to load assignments.");
+      }
 
-    if (courseError) {
-      console.error("Error loading courses:", courseError);
-      setMessage("Unable to load courses.");
-    } else {
-      setCourses(courseData || []);
+      setCourses(result.courses || []);
+      setAssignments(result.assignments || []);
+      setMessage("");
+    } catch (error) {
+      console.error("Error loading assignments:", error);
+      setMessage(
+        error instanceof Error ? error.message : "Unable to load assignments."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    // LOAD ASSIGNMENTS
-    const { data: assignmentData, error: assignmentError } =
-      await supabase
-        .from("assignments")
-        .select(
-          "id, course_id, title, description, instructions, due_date, created_at"
-        )
-        .order("created_at", { ascending: false });
-
-    if (assignmentError) {
-      console.error("Error loading assignments:", assignmentError);
-      setMessage("Unable to load assignments.");
-    } else {
-      setAssignments(assignmentData || []);
-    }
-
-    setLoading(false);
   }
 
   useEffect(() => {
@@ -98,39 +86,43 @@ export default function AdminAssignmentsPage() {
     setSaving(true);
     setMessage("");
 
-    const { error } = await supabase.from("assignments").insert({
-      course_id: courseId,
-      title: title.trim(),
-      description: description.trim() || null,
-      instructions: instructions.trim(),
-      due_date: dueDate
-        ? new Date(dueDate).toISOString()
-        : null,
-    });
+    try {
+      const response = await fetch("/api/admin/assignments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          course_id: courseId,
+          title: title.trim(),
+          description: description.trim() || null,
+          instructions: instructions.trim(),
+          due_date: dueDate ? new Date(dueDate).toISOString() : null,
+        }),
+      });
 
-    if (error) {
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to add assignment.");
+      }
+
+      setTitle("");
+      setCourseId("");
+      setDescription("");
+      setInstructions("");
+      setDueDate("");
+      setMessage("Assignment added successfully.");
+
+      await loadData();
+    } catch (error) {
       console.error("Error adding assignment:", error);
-      setMessage(`Unable to add assignment: ${error.message}`);
+      setMessage(
+        error instanceof Error ? error.message : "Unable to add assignment."
+      );
+    } finally {
       setSaving(false);
-      return;
     }
 
-    // CLEAR FORM
-    setTitle("");
-    setCourseId("");
-    setDescription("");
-    setInstructions("");
-    setDueDate("");
-
-    setMessage("Assignment added successfully.");
-
-    await loadData();
-
-    setSaving(false);
-
-    setTimeout(() => {
-      setMessage("");
-    }, 3000);
+    setTimeout(() => setMessage(""), 3000);
   }
 
   // DELETE ASSIGNMENT
@@ -143,24 +135,29 @@ export default function AdminAssignmentsPage() {
       return;
     }
 
-    const { error } = await supabase
-      .from("assignments")
-      .delete()
-      .eq("id", id);
+    try {
+      const response = await fetch("/api/admin/assignments", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
 
-    if (error) {
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to delete assignment.");
+      }
+
+      setMessage("Assignment deleted successfully.");
+      await loadData();
+    } catch (error) {
       console.error("Error deleting assignment:", error);
-      setMessage(`Unable to delete assignment: ${error.message}`);
-      return;
+      setMessage(
+        error instanceof Error ? error.message : "Unable to delete assignment."
+      );
     }
 
-    setMessage("Assignment deleted successfully.");
-
-    await loadData();
-
-    setTimeout(() => {
-      setMessage("");
-    }, 3000);
+    setTimeout(() => setMessage(""), 3000);
   }
 
   // FIND COURSE NAME
@@ -219,7 +216,7 @@ export default function AdminAssignmentsPage() {
               margin: 0,
             }}
           >
-            📝 Manage Assignments
+            ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã‚Â Manage Assignments
           </h1>
 
           <p
@@ -242,7 +239,7 @@ export default function AdminAssignmentsPage() {
             borderRadius: "6px",
           }}
         >
-          ← Admin Dashboard
+          ÃƒÂ¢Ã¢â‚¬Â Ã‚Â Admin Dashboard
         </Link>
       </header>
 
@@ -430,7 +427,7 @@ export default function AdminAssignmentsPage() {
             >
               {saving
                 ? "Saving..."
-                : "➕ Add Assignment"}
+                : "ÃƒÂ¢Ã…Â¾Ã¢â‚¬Â¢ Add Assignment"}
             </button>
           </form>
 
@@ -620,7 +617,7 @@ export default function AdminAssignmentsPage() {
                                 "pointer",
                             }}
                           >
-                            🗑️ Delete
+                            ÃƒÂ°Ã…Â¸Ã¢â‚¬â€Ã¢â‚¬ËœÃƒÂ¯Ã‚Â¸Ã‚Â Delete
                           </button>
                         </td>
                       </tr>

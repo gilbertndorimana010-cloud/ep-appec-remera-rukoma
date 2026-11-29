@@ -2,36 +2,41 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "../../../utils/supabase/client";
 
 export default function TeacherLoginPage() {
   const router = useRouter();
-  const supabase = createClient();
 
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     setError("");
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    try {
+      const response = await fetch("/api/teacher/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: phone.trim(), password }),
+      });
 
-    if (error) {
-      setError("Invalid teacher email or password.");
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.error || "Invalid phone number or password.");
+        setLoading(false);
+        return;
+      }
+
+      router.push("/teacher");
+      router.refresh();
+    } catch {
+      setError("Unable to connect. Please try again.");
       setLoading(false);
-      return;
     }
-
-    router.push("/teacher");
-    router.refresh();
   }
 
   return (
@@ -112,7 +117,7 @@ export default function TeacherLoginPage() {
 
         <form onSubmit={handleLogin}>
           <label
-            htmlFor="teacher-email"
+            htmlFor="teacher-phone"
             style={{
               display: "block",
               marginBottom: "8px",
@@ -120,16 +125,16 @@ export default function TeacherLoginPage() {
               color: "#333",
             }}
           >
-            Email
+            Phone Number
           </label>
 
           <input
-            id="teacher-email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="Enter teacher email"
-            autoComplete="email"
+            id="teacher-phone"
+            type="tel"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            placeholder="Enter your registered phone number"
+            autoComplete="tel"
             required
             style={{
               width: "100%",

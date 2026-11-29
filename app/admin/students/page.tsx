@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
@@ -25,6 +25,9 @@ export default function AdminStudentsPage() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [classChanges, setClassChanges] = useState<Record<string, string>>({});
+  const [savingClass, setSavingClass] = useState<string | null>(null);
+  const classOptions = ["P1A","P1B","P2A","P2B","P3A","P3B","P4A","P4B","P5A","P5B","P5C","P6A","P6B","P6C"];
 
   async function loadStudents() {
     setLoading(true);
@@ -118,6 +121,43 @@ export default function AdminStudentsPage() {
       setMessage("Error: Could not connect to the server.");
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function updateStudentClass(studentId: string) {
+    const className = classChanges[studentId];
+    if (!className) return;
+
+    setSavingClass(studentId);
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/admin/update-student-class", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentId, className }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        setMessage("Error: " + (result.error || "Could not update class."));
+        return;
+      }
+
+      setStudents((current) => current.map((student) =>
+        student.id === studentId ? { ...student, class_name: className } : student
+      ));
+      setClassChanges((current) => {
+        const updated = { ...current };
+        delete updated[studentId];
+        return updated;
+      });
+      setMessage("Student class updated successfully.");
+    } catch (error) {
+      console.error("Update student class error:", error);
+      setMessage("Error: Could not connect to the server.");
+    } finally {
+      setSavingClass(null);
     }
   }
 
@@ -332,15 +372,10 @@ export default function AdminStudentsPage() {
                   Class
                 </label>
 
-                <input
-                  type="text"
-                  value={className}
-                  onChange={(event) =>
-                    setClassName(event.target.value)
-                  }
-                  placeholder="Example: Primary 6"
-                  style={inputStyle}
-                />
+                <select value={className} onChange={(event) => setClassName(event.target.value)} style={inputStyle} required>
+  <option value="">Select class</option>
+  {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
+</select>
               </div>
 
               <div>
@@ -443,8 +478,25 @@ export default function AdminStudentsPage() {
                       </td>
 
                       <td style={tdStyle}>
-                        {student.class_name || "-"}
-                      </td>
+  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+    <select
+      value={classChanges[student.id] ?? student.class_name ?? ""}
+      onChange={(event) => setClassChanges((current) => ({ ...current, [student.id]: event.target.value }))}
+      style={{ ...inputStyle, minWidth: "95px", width: "110px", padding: "8px" }}
+    >
+      <option value="">Select class</option>
+      {classOptions.map((item) => <option key={item} value={item}>{item}</option>)}
+    </select>
+    <button
+      type="button"
+      disabled={savingClass === student.id || !classChanges[student.id] || classChanges[student.id] === student.class_name}
+      onClick={() => updateStudentClass(student.id)}
+      style={{ background: "#0f766e", color: "white", border: "none", padding: "8px 11px", borderRadius: "5px", cursor: "pointer" }}
+    >
+      {savingClass === student.id ? "Saving..." : "Save"}
+    </button>
+  </div>
+</td>
 
                       <td style={tdStyle}>
                         {student.username || "-"}

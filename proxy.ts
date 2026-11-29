@@ -1,3 +1,4 @@
+
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -47,10 +48,7 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  // --------------------------------------------------
   // STUDENT AREA
-  // --------------------------------------------------
-
   if (pathname.startsWith("/student")) {
     if (!user) {
       return NextResponse.redirect(
@@ -58,24 +56,23 @@ export async function proxy(request: NextRequest) {
       );
     }
 
-    // A student must have a student record.
-    const { data: student } = await supabase
+    // Identify the student using the Supabase Auth user ID.
+    const { data: student, error: studentError } = await supabase
       .from("students")
       .select("id")
-      .eq("email", user.email)
+      .eq("id", user.id)
       .maybeSingle();
 
-    if (!student) {
+    if (studentError || !student) {
+      console.error("Student verification failed:", studentError);
+
       return NextResponse.redirect(
         new URL("/", request.url)
       );
     }
   }
 
-  // --------------------------------------------------
   // TEACHER AREA
-  // --------------------------------------------------
-
   if (pathname.startsWith("/teacher")) {
     if (!user) {
       return NextResponse.redirect(
@@ -83,7 +80,6 @@ export async function proxy(request: NextRequest) {
       );
     }
 
-    // A teacher must have a teacher record.
     const { data: teacher } = await supabase
       .from("teachers")
       .select("id")
@@ -97,10 +93,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // --------------------------------------------------
   // ADMIN AREA
-  // --------------------------------------------------
-
   if (pathname.startsWith("/admin")) {
     if (!user) {
       return NextResponse.redirect(
@@ -110,7 +103,10 @@ export async function proxy(request: NextRequest) {
 
     const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 
-    if (!adminEmail || user.email?.toLowerCase() !== adminEmail) {
+    if (
+      !adminEmail ||
+      user.email?.trim().toLowerCase() !== adminEmail
+    ) {
       return NextResponse.redirect(
         new URL("/", request.url)
       );

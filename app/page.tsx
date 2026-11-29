@@ -1,6 +1,8 @@
 ﻿
+import Image from "next/image";
 import Link from "next/link";
 import styles from "./page.module.css";
+import { createClient as createSupabaseServerClient } from "@/utils/supabase/server";
 
 const categories = [
   {
@@ -30,13 +32,59 @@ const categories = [
   },
 ];
 
-export default function HomePage() {
+const schoolPhotos = Array.from({ length: 21 }, (_, index) => ({
+  src: `/school-gallery/school-photo-${String(index + 1).padStart(2, "0")}.jpeg`,
+  alt: `EP APPEC Remera Rukoma school photo ${index + 1}`,
+}));
+
+function SchoolPhotoStrip({
+  photos,
+  label,
+}: {
+  photos: typeof schoolPhotos;
+  label: string;
+}) {
+  return (
+    <div className={styles.photoStrip} role="group" aria-label={label}>
+      {photos.map((photo) => (
+        <figure className={styles.photoTile} key={photo.src}>
+          <div className={styles.photoFrame}>
+            <Image
+              src={photo.src}
+              alt={photo.alt}
+              fill
+              sizes="(max-width: 600px) 50vw, (max-width: 1000px) 33vw, 25vw"
+              className={styles.photoImage}
+            />
+          </div>
+        </figure>
+      ))}
+    </div>
+  );
+}
+export default async function HomePage() {
+  const supabase = await createSupabaseServerClient();
+  const now = new Date().toISOString();
+
+  const [announcementsResult, eventsResult] = await Promise.all([
+    supabase.from("announcements").select("id,title,content")
+      .eq("is_published", true)
+      .order("created_at", { ascending: false }).limit(5),
+    supabase.from("school_events").select("id,title,description,venue,event_date")
+      .eq("is_published", true)
+      .gte("event_date", now)
+      .order("event_date", { ascending: true }).limit(5),
+  ]);
+
+  const announcements = announcementsResult.data || [];
+  const events = eventsResult.data || [];
+
   return (
     <div className={styles.home}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link href="/" className={styles.brand}>
-            <div className={styles.logo}>EP</div>
+            <Image src="/school-logo.png" alt="EP APPEC Remera Rukoma official school logo" width={64} height={64} className={styles.logo} priority />
             <div>
               <span className={styles.brandName}>EP APPEC</span>
               <span className={styles.brandSubtitle}>
@@ -47,6 +95,7 @@ export default function HomePage() {
 
           <nav className={styles.nav} aria-label="Main navigation">
             <Link href="/">Home</Link>
+            <Link href="/classes">Classes</Link>
             <Link href="/login">Admissions</Link>
             <Link href="#guides">Online Guides</Link>
             <Link href="/student/materials">E-Resources</Link>
@@ -70,6 +119,7 @@ export default function HomePage() {
                   <Link href="/teacher" className={styles.sideLink}>Teacher Dashboard</Link>
                   <Link href="/admin" className={styles.sideLink}>Administration</Link>
                   <Link href="/student/courses" className={styles.sideLink}>All Courses</Link>
+                  <Link href="/classes" className={styles.sideLink}>Class Groups</Link>
                   <Link href="/student/materials" className={styles.sideLink}>Learning Materials</Link>
                 </div>
               </section>
@@ -103,9 +153,14 @@ export default function HomePage() {
               <section className={styles.sideCard}>
                 <div className={styles.sideTitle}>Site News & Forum</div>
                 <div className={styles.sideBody}>
-                  <Link href="/login" className={styles.sideLink}>
-                    School Announcements
-                  </Link>
+                  <div className={styles.sideText}>
+                    {announcements.length ? announcements.map((item) => (
+                      <div key={item.id} style={{ marginBottom: 14 }}>
+                        <strong>{item.title}</strong>
+                        <p style={{ whiteSpace: "pre-wrap" }}>{item.content}</p>
+                      </div>
+                    )) : <p>No published announcements at the moment.</p>}
+                  </div>
                   <Link href="/login" className={styles.sideLink}>
                     Student Discussions
                   </Link>
@@ -133,8 +188,14 @@ export default function HomePage() {
               <section className={styles.sideCard}>
                 <div className={styles.sideTitle}>Upcoming Events</div>
                 <div className={styles.sideText}>
-                  School announcements and upcoming learning activities will
-                  be communicated through the school platform.
+                  {events.length ? events.map((event) => (
+                    <div key={event.id} style={{ marginBottom: 14 }}>
+                      <strong>{event.title}</strong>
+                      <p>{new Date(event.event_date).toLocaleString()}</p>
+                      {event.venue && <p>Venue: {event.venue}</p>}
+                      {event.description && <p>{event.description}</p>}
+                    </div>
+                  )) : <p>No upcoming published events at the moment.</p>}
                 </div>
               </section>
 
@@ -150,7 +211,7 @@ export default function HomePage() {
             <div className={styles.content}>
               <section className={styles.hero}>
                 <div className={styles.heroLabel}>
-                  EP APPEC REMERA RUKOMA · KAMONYI DISTRICT
+                  EP APPEC REMERA RUKOMA Â· KAMONYI DISTRICT
                 </div>
 
                 <h1>
@@ -192,7 +253,8 @@ export default function HomePage() {
                 </div>
               </section>
 
-              <section className={styles.section}>
+
+                            <section className={styles.section}>
                 <div className={styles.sectionHeading}>
                   <h2>Explore Course Categories</h2>
                   <p>Select a subject to explore available learning content.</p>
@@ -215,6 +277,7 @@ export default function HomePage() {
                 </div>
               </section>
 
+
               <section className={styles.section} id="guides">
                 <div className={styles.sectionHeading}>
                   <h2>Online Guides & Manuals</h2>
@@ -230,7 +293,7 @@ export default function HomePage() {
                       Learn how to access courses, study lessons, find
                       materials and follow assignments.
                     </p>
-                    <span>Access student area →</span>
+                    <span>Access student area â†’</span>
                   </Link>
 
                   <Link href="/login" className={styles.guideCard}>
@@ -239,10 +302,12 @@ export default function HomePage() {
                       Learn how to access teaching tools, courses, lessons
                       and learning resources.
                     </p>
-                    <span>Access teacher area →</span>
+                    <span>Access teacher area â†’</span>
                   </Link>
                 </div>
               </section>
+
+              <SchoolPhotoStrip photos={schoolPhotos.slice(9, 15)} label="School activities photographs" />
 
               <section className={styles.section}>
                 <div className={styles.sectionHeading}>
@@ -252,16 +317,18 @@ export default function HomePage() {
 
                 <div className={styles.quickAccess}>
                   <Link href="/student" className={styles.quickCard}>
-                    Student Portal →
+                    Student Portal â†’
                   </Link>
                   <Link href="/teacher" className={styles.quickCard}>
-                    Teacher Portal →
+                    Teacher Portal â†’
                   </Link>
                   <Link href="/admin" className={styles.quickCard}>
-                    Admin Portal →
+                    Admin Portal â†’
                   </Link>
                 </div>
               </section>
+
+              <SchoolPhotoStrip photos={schoolPhotos.slice(15, 21)} label="More photographs from our school" />
             </div>
           </div>
         </div>
@@ -301,16 +368,21 @@ export default function HomePage() {
           </div>
 
           <div className={styles.footerMuted}>
-            Kamonyi District · Rukoma Sector · Rwanda
+            Kamonyi District Â· Rukoma Sector Â· Rwanda
           </div>
 
           <div className={styles.footerMuted}>
-            © 2026 EP APPEC Remera Rukoma
+            Â© 2026 EP APPEC Remera Rukoma
             <br />
-            Developed by NDORIMANA Gilbert
+            Developed by IT GILBERT NDORIMANA
           </div>
         </div>
       </footer>
     </div>
   );
 }
+
+
+
+
+

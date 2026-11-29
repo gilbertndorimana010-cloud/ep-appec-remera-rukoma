@@ -1,6 +1,26 @@
-import Link from "next/link";
+﻿import Link from "next/link";
+import { createClient } from "@/utils/supabase/server";
 
-export default function StudentPage() {
+export default async function StudentPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  let studentName = "Student";
+  let studentClass = "Your Class";
+
+  if (user) {
+    const { data: student } = await supabase
+      .from("students")
+      .select("full_name, class_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (student) {
+      studentName = student.full_name?.trim() || "Student";
+      studentClass = student.class_name || "Your Class";
+    }
+  }
+
   return (
     <main className="student-home-page">
 
@@ -32,6 +52,10 @@ export default function StudentPage() {
 
           <Link href="/student/assignments">
             Assignments
+          </Link>
+
+          <Link href="/student/assessments">
+            Assessments
           </Link>
 
           <Link href="/student/materials">
@@ -67,8 +91,9 @@ export default function StudentPage() {
           <h1>
             Welcome back,
             <br />
-            <strong>Student.</strong>
+            <strong>{studentName}.</strong>
           </h1>
+          <p>Class: {studentClass}</p>
 
           <p>
             Continue your learning journey, access your courses,
@@ -81,7 +106,7 @@ export default function StudentPage() {
               href="/student/courses"
               className="student-primary-btn"
             >
-              Continue Learning →
+              Continue Learning 
             </Link>
 
             <Link
@@ -115,7 +140,7 @@ export default function StudentPage() {
           </div>
 
           <p>
-            Mathematics · Primary 6
+            Mathematics - {studentClass}
           </p>
 
           <div className="student-progress-info">
@@ -178,7 +203,7 @@ export default function StudentPage() {
             </div>
 
             <div className="student-feature-icon">
-              📚
+              
             </div>
 
             <h3>
@@ -191,7 +216,7 @@ export default function StudentPage() {
             </p>
 
             <span>
-              Open Courses →
+              Open Courses 
             </span>
 
           </Link>
@@ -209,7 +234,7 @@ export default function StudentPage() {
             </div>
 
             <div className="student-feature-icon">
-              📝
+              
             </div>
 
             <h3>
@@ -222,11 +247,20 @@ export default function StudentPage() {
             </p>
 
             <span>
-              View Assignments →
+              View Assignments 
             </span>
 
           </Link>
 
+
+          {/* ASSESSMENTS */}
+          <Link href="/student/assessments" className="student-home-feature-card">
+            <div className="student-feature-number">03</div>
+            <div className="student-feature-icon"></div>
+            <h3>Assessments &amp; Quizzes</h3>
+            <p>Take assessments published by your teachers, including tests covering several lessons or a whole course.</p>
+            <span>View Assessments </span>
+          </Link>
 
           {/* MATERIALS */}
 
@@ -240,7 +274,7 @@ export default function StudentPage() {
             </div>
 
             <div className="student-feature-icon">
-              📖
+              
             </div>
 
             <h3>
@@ -253,7 +287,7 @@ export default function StudentPage() {
             </p>
 
             <span>
-              Open Materials →
+              Open Materials 
             </span>
 
           </Link>
@@ -271,7 +305,7 @@ export default function StudentPage() {
             </div>
 
             <div className="student-feature-icon">
-              📊
+              
             </div>
 
             <h3>
@@ -284,7 +318,7 @@ export default function StudentPage() {
             </p>
 
             <span>
-              View Performance →
+              View Performance 
             </span>
 
           </Link>
@@ -311,14 +345,14 @@ export default function StudentPage() {
             </h2>
 
             <p>
-              Primary 6 · 14 lessons · 72% completed
+              {studentClass} - 14 lessons - 72% completed
             </p>
 
             <Link
               href="/student/courses"
               className="student-course-btn"
             >
-              Continue Mathematics →
+              Continue Mathematics 
             </Link>
 
           </div>
@@ -371,6 +405,10 @@ export default function StudentPage() {
             Assignments
           </Link>
 
+          <Link href="/student/assessments">
+            Assessments
+          </Link>
+
           <Link href="/student/materials">
             Materials
           </Link>
@@ -382,7 +420,7 @@ export default function StudentPage() {
         </div>
 
         <span>
-          © 2026 · District Kamonyi · Sector Rukoma
+           2026  District Kamonyi  Sector Rukoma
         </span>
 
       </footer>
@@ -390,3 +428,5 @@ export default function StudentPage() {
     </main>
   );
 }
+
+

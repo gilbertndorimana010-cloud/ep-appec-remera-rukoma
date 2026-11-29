@@ -1,9 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
 
 type Course = { id: string; title: string; class_name: string | null };
 type Lesson = { id: string; title: string; lesson_number: number | null; course_id: string };
@@ -27,7 +26,6 @@ const newQuestion = (): Question => ({
 
 export default function AddQuizPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
-  const supabase = createClient();
 
   const [routeLessonId, setRouteLessonId] = useState("");
   const [courses, setCourses] = useState<Course[]>([]);
@@ -53,38 +51,39 @@ export default function AddQuizPage({ params }: { params: Promise<{ id: string }
   useEffect(() => {
     async function loadOptions() {
       setLoading(true);
-      const { data: courseData, error: courseError } = await supabase
-        .from("courses")
-        .select("id,title,class_name")
-        .order("title");
+      setMessage("");
 
-      const { data: lessonData, error: lessonError } = await supabase
-        .from("lessons")
-        .select("id,title,lesson_number,course_id")
-        .order("lesson_number");
+      try {
+        const response = await fetch("/api/teacher/assessment-options", {
+          cache: "no-store",
+        });
+        const result = await response.json();
 
-      if (courseError || lessonError) {
-        setMessage(courseError?.message || lessonError?.message || "Could not load courses and lessons.");
+        if (!response.ok) {
+          throw new Error(result.error || "Could not load courses and lessons.");
+        }
+
+        const availableCourses = (result.courses || []) as Course[];
+        const availableLessons = (result.lessons || []) as Lesson[];
+
+        setCourses(availableCourses);
+        setLessons(availableLessons);
+
+        const routeLesson = availableLessons.find(item => item.id === routeLessonId);
+        const firstCourseId = routeLesson?.course_id || availableCourses[0]?.id || "";
+        setCourseId(firstCourseId);
+
+        if (routeLesson) {
+          setSelectedLessons([routeLesson.id]);
+        } else {
+          const firstLesson = availableLessons.find(item => item.course_id === firstCourseId);
+          setSelectedLessons(firstLesson ? [firstLesson.id] : []);
+        }
+      } catch (error: any) {
+        setMessage(error.message || "Could not load courses and lessons.");
+      } finally {
         setLoading(false);
-        return;
       }
-
-      const availableCourses = (courseData || []) as Course[];
-      const availableLessons = (lessonData || []) as Lesson[];
-      setCourses(availableCourses);
-      setLessons(availableLessons);
-
-      const routeLesson = availableLessons.find(item => item.id === routeLessonId);
-      const firstCourseId = routeLesson?.course_id || availableCourses[0]?.id || "";
-      setCourseId(firstCourseId);
-
-      if (routeLesson) {
-        setSelectedLessons([routeLesson.id]);
-      } else {
-        const firstLesson = availableLessons.find(item => item.course_id === firstCourseId);
-        if (firstLesson) setSelectedLessons([firstLesson.id]);
-      }
-      setLoading(false);
     }
 
     if (routeLessonId) loadOptions();

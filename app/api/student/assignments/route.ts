@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createClient as createServerClient } from "@/utils/supabase/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -106,7 +106,7 @@ export async function GET() {
     if (subjectIds.length) {
       queries.push(
         db.from("assignments")
-          .select("id,course_id,class_subject_id,teacher_id,title,description,instructions,due_date,attachment_path,attachment_name,attachment_type,attachment_size,created_at")
+          .select("id,course_id,class_subject_id,teacher_id,title,description,instructions,due_date,attachment_path,attachment_name,attachment_type,attachment_size,created_at,results_released")
           .in("class_subject_id", subjectIds)
           .order("created_at", { ascending: false })
       );
@@ -115,7 +115,7 @@ export async function GET() {
     if (courseIds.length) {
       queries.push(
         db.from("assignments")
-          .select("id,course_id,class_subject_id,teacher_id,title,description,instructions,due_date,attachment_path,attachment_name,attachment_type,attachment_size,created_at")
+          .select("id,course_id,class_subject_id,teacher_id,title,description,instructions,due_date,attachment_path,attachment_name,attachment_type,attachment_size,created_at,results_released")
           .in("course_id", courseIds)
           .order("created_at", { ascending: false })
       );
@@ -158,8 +158,15 @@ export async function GET() {
 
     if (submissionError) throw submissionError;
 
+    const releaseMap = new Map(assignments.map((item) => [item.id, item.results_released === true]));
+
     const submissionMap = new Map(
-      (submissions || []).map((item) => [item.assignment_id, item])
+      (submissions || []).map((item) => [
+        item.assignment_id,
+        releaseMap.get(item.assignment_id)
+          ? item
+          : { ...item, score: null, feedback: null },
+      ])
     );
 
     const subjectMap = new Map(
@@ -230,7 +237,7 @@ export async function POST(request: Request) {
 
     const { data: assignment, error: assignmentError } = await db
       .from("assignments")
-      .select("id,class_subject_id,course_id,due_date")
+      .select("id,class_subject_id,course_id,due_date,results_released")
       .eq("id", assignmentId)
       .maybeSingle();
 
@@ -404,7 +411,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      submission: result.data,
+      submission: assignment.results_released === true
+        ? result.data
+        : { ...result.data, score: null, feedback: null },
     });
   } catch (error: any) {
     console.error("Student assignment submission error:", error);
@@ -414,5 +423,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
-

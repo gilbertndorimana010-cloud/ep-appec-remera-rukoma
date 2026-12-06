@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 
@@ -6,6 +6,28 @@ type Student = {
   id: string;
   full_name: string | null;
   class_name: string | null;
+};
+
+type QuestionReview = {
+  id: string;
+  question_text: string;
+  question_type: string;
+  options: string[];
+  marks: number;
+  marking: {
+    marking_mode: string;
+    correct_answer: unknown;
+    accepted_answers: unknown[];
+    explanation: string | null;
+  } | null;
+  student_answer: {
+    answer: unknown;
+    auto_score: number;
+    manual_score: number | null;
+    is_correct: boolean | null;
+    awaiting_review: boolean;
+    feedback: string | null;
+  } | null;
 };
 
 type Submission = {
@@ -22,6 +44,7 @@ type Submission = {
   attachment_type: string | null;
   attachment_size: number | null;
   student: Student;
+  questions?: QuestionReview[];
 };
 
 type Assignment = {
@@ -29,6 +52,7 @@ type Assignment = {
   title: string;
   instructions: string;
   due_date: string | null;
+  results_released: boolean;
   subject: {
     class_name: string;
     subject_name: string;
@@ -46,6 +70,8 @@ export default function ReviewSubmissionsPage() {
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [marks, setMarks] = useState<Record<string, MarkForm>>({});
+  const [questionMarks, setQuestionMarks] = useState<Record<string, string>>({});
+  const [questionFeedback, setQuestionFeedback] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
@@ -95,6 +121,40 @@ export default function ReviewSubmissionsPage() {
 
     void loadSubmissions();
   }, []);
+
+  async function toggleResultsRelease() {
+    if (!assignment) return;
+
+    setSavingId("results-release");
+    setMessage("");
+    setError("");
+
+    try {
+      const nextValue = !assignment.results_released;
+      const response = await fetch("/api/teacher/assignments/submissions", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assignment_id: assignment.id,
+          results_released: nextValue,
+        }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not update results visibility.");
+      }
+
+      setAssignment((previous) =>
+        previous ? { ...previous, results_released: nextValue } : previous
+      );
+      setMessage(nextValue ? "Results released to students." : "Results hidden from students.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update results visibility.");
+    } finally {
+      setSavingId(null);
+    }
+  }
 
   function updateMark(id: string, field: keyof MarkForm, value: string) {
     setMarks((previous) => ({
@@ -153,6 +213,110 @@ export default function ReviewSubmissionsPage() {
       setMessage(`Mark saved for ${submission.student.full_name || "student"}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the mark.");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  async function saveQuestionMarks(submission: Submission) {
+    const pending = (submission.questions || []).filter(
+      (question) => question.student_answer?.awaiting_review
+    );
+
+    const question_marks = pending
+      .filter((question) => {
+        const key = `${submission.id}:${question.id}`;
+        return (questionMarks[key] || "").trim() !== "";
+      })
+      .map((question) => {
+        const key = `${submission.id}:${question.id}`;
+        return {
+          question_id: question.id,
+          manual_score: Number(questionMarks[key]),
+          feedback: questionFeedback[key] || "",
+          max_marks: Number(question.marks),
+        };
+      });
+
+    if (question_marks.length === 0) {
+      setMessage("Enter at least one question mark before saving.");
+      return;
+    }
+
+    const invalid = question_marks.some(
+      (item) =>
+        !Number.isFinite(item.manual_score) ||
+        item.manual_score < 0 ||
+        item.manual_score > item.max_marks ||
+        item.feedback.length > 3000
+    );
+
+    if (invalid) {
+      setError("Check the question marks and feedback. Marks must be between zero and each question's maximum.");
+      return;
+    }
+
+    setSavingId(submission.id);
+    setMessage("");
+    setError("");
+
+    try {
+      const response = await fetch("/api/teacher/assignments/submissions", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assignment_id: submission.assignment_id,
+          submission_id: submission.id,
+          question_marks: question_marks.map(({ question_id, manual_score, feedback }) => ({
+            question_id,
+            manual_score,
+            feedback,
+          })),
+          feedback: marks[submission.id]?.feedback || "",
+          status: marks[submission.id]?.status || "graded",
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not save question marks.");
+      }
+
+      const savedMap = new Map(
+        question_marks.map((item) => [item.question_id, item])
+      );
+
+      setSubmissions((previous) =>
+        previous.map((item) =>
+          item.id === submission.id
+            ? {
+                ...item,
+                score: result.submission.score,
+                feedback: result.submission.feedback,
+                status: result.submission.status,
+                questions: (item.questions || []).map((question) => {
+                  const saved = savedMap.get(question.id);
+                  if (!saved || !question.student_answer) return question;
+
+                  return {
+                    ...question,
+                    student_answer: {
+                      ...question.student_answer,
+                      manual_score: saved.manual_score,
+                      awaiting_review: false,
+                      feedback: saved.feedback || null,
+                    },
+                  };
+                }),
+              }
+            : item
+        )
+      );
+
+      setMessage(result.message || "Question marks saved successfully.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save question marks.");
     } finally {
       setSavingId(null);
     }
@@ -235,6 +399,23 @@ export default function ReviewSubmissionsPage() {
             <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, marginTop: 14 }}>
               {assignment.instructions}
             </p>
+            <div style={{ marginTop: 18 }}>
+              <button
+                type="button"
+                disabled={savingId === "results-release"}
+                onClick={toggleResultsRelease}
+                style={buttonStyle}
+              >
+                {savingId === "results-release"
+                  ? "Saving..."
+                  : assignment.results_released
+                    ? "Hide Results from Students"
+                    : "Release Results to Students"}
+              </button>
+              <p style={{ color: "#64748b", fontSize: 13, marginTop: 8 }}>
+                Results are currently {assignment.results_released ? "visible" : "hidden"} to students.
+              </p>
+            </div>
           </section>
 
           <section>
@@ -301,7 +482,112 @@ export default function ReviewSubmissionsPage() {
                         </div>
                       )}
 
-                      <div style={{ borderTop: "1px solid #e2e8f0", marginTop: 22, paddingTop: 20 }}>
+                      {submission.questions && submission.questions.length > 0 && (
+                        <div style={{ borderTop: "1px solid #e2e8f0", marginTop: 22, paddingTop: 20 }}>
+                          <h4 style={{ fontSize: 17, fontWeight: 800, marginBottom: 14 }}>
+                            Online Questions and Answers
+                          </h4>
+                          <div style={{ display: "grid", gap: 14 }}>
+                            {submission.questions.map((question, index) => {
+                              const answer = question.student_answer;
+                              const key = `${submission.id}:${question.id}`;
+                              const answerText = answer?.answer == null
+                                ? "No answer submitted."
+                                : typeof answer.answer === "string"
+                                  ? answer.answer
+                                  : JSON.stringify(answer.answer);
+
+                              return (
+                                <div key={question.id} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: 16, background: "#f8fafc" }}>
+                                  <p style={{ fontWeight: 800, color: "#1e293b" }}>
+                                    Question {index + 1}: {question.question_text}
+                                  </p>
+                                  <p style={{ color: "#64748b", fontSize: 13, marginTop: 5 }}>
+                                    {question.question_type.replace("_", " ")} · {question.marks} marks
+                                  </p>
+
+                                  {question.options?.length > 0 && (
+                                    <div style={{ marginTop: 9, color: "#475569", fontSize: 14 }}>
+                                      {question.options.map((option, optionIndex) => (
+                                        <p key={optionIndex}>{optionIndex + 1}. {option}</p>
+                                      ))}
+                                    </div>
+                                  )}
+
+                                  <div style={{ marginTop: 12, padding: 12, background: "white", borderRadius: 8 }}>
+                                    <strong>Student's answer:</strong>
+                                    <p style={{ whiteSpace: "pre-wrap", marginTop: 6, color: "#334155" }}>
+                                      {answerText}
+                                    </p>
+                                  </div>
+
+                                  {answer ? (
+                                    answer.awaiting_review ? (
+                                      <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+                                        <label style={{ display: "grid", gap: 6, fontWeight: 700 }}>
+                                          Teacher's mark (out of {question.marks})
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            max={question.marks}
+                                            step="any"
+                                            value={questionMarks[key] || ""}
+                                            onChange={(event) => setQuestionMarks((previous) => ({ ...previous, [key]: event.target.value }))}
+                                            placeholder="Enter mark"
+                                            style={inputStyle}
+                                          />
+                                        </label>
+                                        <label style={{ display: "grid", gap: 6, fontWeight: 700 }}>
+                                          Feedback for this answer
+                                          <textarea
+                                            rows={2}
+                                            maxLength={3000}
+                                            value={questionFeedback[key] || ""}
+                                            onChange={(event) => setQuestionFeedback((previous) => ({ ...previous, [key]: event.target.value }))}
+                                            placeholder="Explain the mark or give corrections..."
+                                            style={inputStyle}
+                                          />
+                                        </label>
+                                      </div>
+                                    ) : (
+                                      <p style={{ marginTop: 12, color: "#166534", fontWeight: 700 }}>
+                                        Question mark: {Number(answer.auto_score || 0) + Number(answer.manual_score || 0)} / {question.marks} (Automatic: {answer.auto_score}, Teacher: {answer.manual_score ?? 0})
+                                        {answer.is_correct === true ? " · Correct" : answer.is_correct === false ? " · Incorrect" : ""}
+                                      </p>
+                                    )
+                                  ) : (
+                                    <p style={{ marginTop: 10, color: "#92400e" }}>No answer record found for this question.</p>
+                                  )}
+
+                                  {answer?.feedback && (
+                                    <p style={{ marginTop: 8, color: "#475569", fontSize: 14 }}>
+                                      Feedback: {answer.feedback}
+                                    </p>
+                                  )}
+                                  {question.marking?.explanation && (
+                                    <p style={{ marginTop: 8, color: "#475569", fontSize: 14 }}>
+                                      Answer explanation: {question.marking.explanation}
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {submission.questions.some((question) => question.student_answer?.awaiting_review) && (
+                            <button
+                              type="button"
+                              disabled={savingId === submission.id}
+                              onClick={() => saveQuestionMarks(submission)}
+                              style={{ ...buttonStyle, marginTop: 14 }}
+                            >
+                              {savingId === submission.id ? "Saving Question Marks..." : "Save Question Marks"}
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      <div style={{ display: submission.questions?.length ? "none" : "block", borderTop: "1px solid #e2e8f0", marginTop: 22, paddingTop: 20 }}>
                         <h4 style={{ fontSize: 17, fontWeight: 800, marginBottom: 14 }}>
                           Mark Student Work
                         </h4>

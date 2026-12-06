@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
@@ -435,6 +435,12 @@ export default function TeacherAssignmentsPage() {
                 )}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
                   <a
+                    href={`/teacher/assignments/questions?assignment_id=${encodeURIComponent(item.id)}`}
+                    style={{ ...secondaryButtonStyle, textDecoration: "none", display: "inline-flex", alignItems: "center" }}
+                  >
+                    Manage Questions
+                  </a>
+                  <a
                     href={`/teacher/assignments/submissions?assignment_id=${encodeURIComponent(item.id)}`}
                     style={{ ...secondaryButtonStyle, textDecoration: "none", display: "inline-flex", alignItems: "center" }}
                   >
@@ -492,10 +498,3 @@ const deleteButtonStyle: React.CSSProperties = {
   background: "#fef2f2",
   color: "#b91c1c",
 };
-
-
-
-
-
-
-

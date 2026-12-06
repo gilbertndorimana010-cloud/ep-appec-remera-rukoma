@@ -17,6 +17,22 @@ type Submission = {
   attachment_size?: number | null;
 };
 
+type StudentQuestion = {
+  id: string;
+  question_text: string;
+  question_type: "multiple_choice" | "true_false" | "short_answer" | "written_response";
+  options: string[];
+  marks: number;
+  answer: string | null;
+  result: {
+    auto_score: number;
+    manual_score: number | null;
+    is_correct: boolean | null;
+    awaiting_review: boolean;
+    feedback: string | null;
+  } | null;
+};
+
 type Assignment = {
   id: string;
   title: string;
@@ -29,12 +45,15 @@ type Assignment = {
   attachment_type?: string | null;
   attachment_size?: number | null;
   submission: Submission | null;
+  questions?: StudentQuestion[];
+  results_released?: boolean;
 };
 
 export default function AssignmentsPage() {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [student, setStudent] = useState<{ full_name: string; class_name: string } | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [questionAnswers, setQuestionAnswers] = useState<Record<string, Record<string, string>>>({});
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
@@ -54,13 +73,41 @@ export default function AssignmentsPage() {
       }
 
       setStudent(result.student || null);
-      setAssignments(result.assignments || []);
+
+      const enrichedAssignments = await Promise.all(
+        (result.assignments || []).map(async (item: Assignment) => {
+          const questionsResponse = await fetch(
+            `/api/student/assignments/questions?assignment_id=${encodeURIComponent(item.id)}`,
+            { cache: "no-store" }
+          );
+          const questionData = await questionsResponse.json();
+          if (!questionsResponse.ok) {
+            throw new Error(questionData.error || "Could not load homework questions.");
+          }
+          return {
+            ...item,
+            questions: questionData.questions || [],
+            results_released: questionData.results_released === true,
+          };
+        })
+      );
+
+      setAssignments(enrichedAssignments);
 
       const savedAnswers: Record<string, string> = {};
-      for (const item of result.assignments || []) {
+      const savedQuestionAnswers: Record<string, Record<string, string>> = {};
+      for (const item of enrichedAssignments) {
         savedAnswers[item.id] = item.submission?.answer || "";
+        savedQuestionAnswers[item.id] = {};
+        for (const question of item.questions || []) {
+          savedQuestionAnswers[item.id][question.id] =
+            question.answer === null || question.answer === undefined
+              ? ""
+              : String(question.answer);
+        }
       }
       setAnswers(savedAnswers);
+      setQuestionAnswers(savedQuestionAnswers);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not load assignments.");
     } finally {
@@ -75,9 +122,12 @@ export default function AssignmentsPage() {
   async function submitAnswer(assignmentId: string) {
     const answer = (answers[assignmentId] || "").trim();
     const selectedFile = files[assignmentId] || null;
+    const assignment = assignments.find((item) => item.id === assignmentId);
+    const questions = assignment?.questions || [];
+    const hasOnlineQuestions = questions.length > 0;
 
-    if (!answer && !selectedFile) {
-      setMessage("Please write an answer or choose a file to submit.");
+    if (!answer && !selectedFile && !hasOnlineQuestions) {
+      setMessage("Please write an answer, answer the online questions, or choose a file.");
       return;
     }
 
@@ -119,19 +169,42 @@ export default function AssignmentsPage() {
         };
       }
 
-      const response = await fetch("/api/student/assignments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          assignment_id: assignmentId,
-          answer,
-          ...attachment,
-        }),
-      });
+      if (answer || selectedFile) {
+        const response = await fetch("/api/student/assignments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            assignment_id: assignmentId,
+            answer,
+            ...attachment,
+          }),
+        });
 
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error || "Your homework could not be submitted.");
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Your written homework could not be submitted.");
+        }
+      }
+
+      if (hasOnlineQuestions) {
+        const submittedAnswers = questions.map((question) => ({
+          question_id: question.id,
+          answer: questionAnswers[assignmentId]?.[question.id] ?? "",
+        }));
+
+        const response = await fetch("/api/student/assignments/questions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            assignment_id: assignmentId,
+            answers: submittedAnswers,
+          }),
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Your online answers could not be submitted.");
+        }
       }
 
       setFiles((previous) => ({ ...previous, [assignmentId]: null }));
@@ -283,13 +356,145 @@ export default function AssignmentsPage() {
                       </div>
                     )}
 
+                    {item.questions && item.questions.length > 0 && (
+                      <section style={{
+                        marginTop: 20,
+                        padding: 16,
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 10,
+                        background: "#ffffff",
+                      }}>
+                        <h3 style={{ marginBottom: 8 }}>Online Questions</h3>
+                        <p style={{ marginBottom: 16, color: "#475569", fontSize: 13 }}>
+                          Answer each question below. Marks are shown after your teacher releases the results.
+                        </p>
+                        {item.questions.map((question, index) => {
+                          const locked = item.submission?.status === "graded" || overdue;
+                          const value = questionAnswers[item.id]?.[question.id] || "";
+                          return (
+                            <div key={question.id} style={{
+                              padding: 14,
+                              marginTop: 12,
+                              borderRadius: 8,
+                              background: "#f8fafc",
+                              border: "1px solid #e2e8f0",
+                            }}>
+                              <strong>
+                                {index + 1}. {question.question_text}
+                              </strong>
+                              <span style={{ display: "block", marginTop: 5, color: "#475569", fontSize: 13 }}>
+                                {question.marks} marks
+                              </span>
+
+                              {question.question_type === "multiple_choice" && (
+                                <div style={{ display: "grid", gap: 9, marginTop: 12 }}>
+                                  {(question.options || []).map((option, optionIndex) => (
+                                    <label key={optionIndex} style={{ display: "flex", gap: 9, alignItems: "center", fontWeight: 400 }}>
+                                      <input
+                                        type="radio"
+                                        name={`question-${question.id}`}
+                                        value={option}
+                                        checked={value === option}
+                                        disabled={locked}
+                                        onChange={() => setQuestionAnswers((previous) => ({
+                                          ...previous,
+                                          [item.id]: {
+                                            ...(previous[item.id] || {}),
+                                            [question.id]: option,
+                                          },
+                                        }))}
+                                      />
+                                      {option}
+                                    </label>
+                                  ))}
+                                </div>
+                              )}
+
+                              {question.question_type === "true_false" && (
+                                <div style={{ display: "flex", gap: 20, marginTop: 12 }}>
+                                  {["True", "False"].map((option) => (
+                                    <label key={option} style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 400 }}>
+                                      <input
+                                        type="radio"
+                                        name={`question-${question.id}`}
+                                        value={option}
+                                        checked={value.toLowerCase() === option.toLowerCase()}
+                                        disabled={locked}
+                                        onChange={() => setQuestionAnswers((previous) => ({
+                                          ...previous,
+                                          [item.id]: {
+                                            ...(previous[item.id] || {}),
+                                            [question.id]: option,
+                                          },
+                                        }))}
+                                      />
+                                      {option}
+                                    </label>
+                                  ))}
+                                </div>
+                              )}
+
+                              {(question.question_type === "short_answer" || question.question_type === "written_response") && (
+                                <textarea
+                                  rows={question.question_type === "written_response" ? 5 : 2}
+                                  maxLength={10000}
+                                  value={value}
+                                  disabled={locked}
+                                  onChange={(event) => setQuestionAnswers((previous) => ({
+                                    ...previous,
+                                    [item.id]: {
+                                      ...(previous[item.id] || {}),
+                                      [question.id]: event.target.value,
+                                    },
+                                  }))}
+                                  placeholder="Type your answer here..."
+                                  style={{
+                                    width: "100%",
+                                    marginTop: 12,
+                                    padding: 10,
+                                    border: "1px solid #cbd5e1",
+                                    borderRadius: 8,
+                                    fontSize: 14,
+                                  }}
+                                />
+                              )}
+
+                              {item.results_released && question.result && (
+                                <div style={{
+                                  marginTop: 12,
+                                  padding: 10,
+                                  borderRadius: 7,
+                                  background: "#eff6ff",
+                                  color: "#1e40af",
+                                  fontSize: 13,
+                                }}>
+                                  <strong>
+                                    {question.result.awaiting_review
+                                      ? "Awaiting teacher review"
+                                      : question.result.is_correct === null
+                                        ? "Reviewed"
+                                        : question.result.is_correct
+                                          ? "Correct"
+                                          : "Incorrect"}
+                                  </strong>
+                                  <p style={{ marginTop: 5 }}>
+                                    Mark: {Number(question.result.auto_score || 0) + Number(question.result.manual_score || 0)} / {question.marks}
+                                  </p>
+                                  {question.result.feedback && <p>{question.result.feedback}</p>}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </section>
+                    )}
                     <label style={{
                       display: "grid",
                       gap: 8,
                       marginTop: 18,
                       fontWeight: 700,
                     }}>
-                      Your answer
+                      {item.questions?.length ? "Additional written answer (optional)" : "Your answer"}
                       <textarea
                         rows={5}
                         maxLength={20000}
@@ -320,7 +525,7 @@ export default function AssignmentsPage() {
                       <input
                         type="file"
                         accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png"
-                        disabled={saving === item.id || item.submission?.status === "graded"}
+                        disabled={saving === item.id || item.submission?.status === "graded" || (Boolean(item.questions?.length) && overdue)}
                         onChange={(event) =>
                           setFiles((previous) => ({
                             ...previous,
@@ -348,7 +553,7 @@ export default function AssignmentsPage() {
                     <button
                       type="button"
                       className="assignment-btn"
-                      disabled={saving === item.id || (overdue && !submitted)}
+                      disabled={saving === item.id || (overdue && (!submitted || Boolean(item.questions?.length)))}
                       onClick={() => submitAnswer(item.id)}
                       style={{ marginTop: 12, cursor: "pointer" }}
                     >

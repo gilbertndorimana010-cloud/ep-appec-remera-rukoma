@@ -137,7 +137,7 @@ export async function GET(request: Request) {
     const { data: submissions, error } = await identity.db
       .from("assignment_submissions")
       .select(
-        "id, assignment_id, student_id, answer, submitted_at, score, feedback, status, attachment_name, attachment_type, attachment_size"
+        "id, assignment_id, student_id, answer, submitted_at, score, feedback, status, attachment_name, attachment_type, attachment_size, attachment_path"
       )
       .eq("assignment_id", assignmentId)
       .order("submitted_at", { ascending: false });
@@ -335,3 +335,4 @@ export async function PATCH(request: Request) {
     );
   }
 }
+

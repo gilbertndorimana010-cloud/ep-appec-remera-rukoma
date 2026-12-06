@@ -258,3 +258,109 @@
   .featureGrid { grid-template-columns: 1fr; }
   .footer { padding: 22px 18px; flex-direction: column; }
 }
+
+/* Main class teacher contacts on the public class directory */
+.teacherInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 13px 0 15px;
+  padding: 12px;
+  border: 1px solid #e5edf7;
+  border-radius: 11px;
+  background: #f8fbff;
+}
+
+.teacherLabel {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.teacherName {
+  color: #18365b;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.teacherPhone {
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.contactActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.callButton,
+.whatsappButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform .2s ease, opacity .2s ease;
+}
+
+.callButton:hover,
+.whatsappButton:hover {
+  transform: translateY(-1px);
+  opacity: .9;
+}
+
+.callButton {
+  background: #e8f0ff;
+  color: #1d4ed8;
+}
+
+.whatsappButton {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.teacherUnavailable {
+  margin: 12px 0;
+  color: #718096;
+  font-size: 12px;
+}
+
+.card .open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 520px) {
+  .teacherInfo {
+    padding: 10px;
+  }
+
+  .teacherName {
+    font-size: 12px;
+  }
+
+  .contactActions {
+    gap: 6px;
+  }
+
+  .callButton,
+  .whatsappButton {
+    flex: 1;
+    padding: 8px 7px;
+    font-size: 11px;
+  }
+}

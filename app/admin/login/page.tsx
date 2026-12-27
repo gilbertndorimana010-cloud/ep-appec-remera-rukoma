@@ -19,19 +19,51 @@ export default function AdminLoginPage() {
     setError("");
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error: loginError } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
     });
 
-    if (error) {
+    if (loginError) {
       setError("Invalid email or password.");
       setLoading(false);
       return;
     }
 
-    router.push("/admin");
-    router.refresh();
+    try {
+      const response = await fetch("/api/auth/role", {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      const result = await response.json();
+
+      const destinations: Record<string, string> = {
+        admin: "/admin",
+        headteacher: "/headteacher",
+        dos: "/dos",
+      };
+
+      const destination = response.ok
+        ? destinations[result.role]
+        : undefined;
+
+      if (!destination) {
+        await supabase.auth.signOut();
+        setError(
+          "This account does not have Administrator, Headteacher or DOS access."
+        );
+        setLoading(false);
+        return;
+      }
+
+      router.replace(destination);
+      router.refresh();
+    } catch {
+      await supabase.auth.signOut();
+      setError("Unable to verify your account. Please try again.");
+      setLoading(false);
+    }
   }
 
   return (
@@ -77,7 +109,7 @@ export default function AdminLoginPage() {
               fontWeight: "bold",
             }}
           >
-            AD
+            EP
           </div>
 
           <h1
@@ -90,13 +122,8 @@ export default function AdminLoginPage() {
             EP APPEC Remera Rukoma
           </h1>
 
-          <p
-            style={{
-              color: "#666",
-              margin: 0,
-            }}
-          >
-            Administrator Login
+          <p style={{ color: "#666", margin: 0 }}>
+            Administrator & Leadership Login
           </p>
         </div>
 
@@ -118,7 +145,7 @@ export default function AdminLoginPage() {
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="Enter administrator email"
+            placeholder="Enter your registered email"
             required
             autoComplete="email"
             style={{
@@ -149,7 +176,7 @@ export default function AdminLoginPage() {
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="Enter password"
+            placeholder="Enter your password"
             required
             autoComplete="current-password"
             style={{
@@ -192,7 +219,7 @@ export default function AdminLoginPage() {
               cursor: loading ? "not-allowed" : "pointer",
             }}
           >
-            {loading ? "Signing in..." : "Administrator Login"}
+            {loading ? "Verifying account..." : "Sign In"}
           </button>
         </form>
 

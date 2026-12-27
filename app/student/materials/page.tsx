@@ -101,7 +101,10 @@ export default function StudentMaterialsPage() {
         );
       });
 
-      setMaterials(studentMaterials as Material[]);
+      // Teacher-uploaded PDFs are served through short-lived signed URLs after the server verifies the student's class.
+      const teacherResponse = await fetch("/api/student/materials", { cache: "no-store" });
+      const teacherPayload = teacherResponse.ok ? await teacherResponse.json() : { materials: [] };
+      setMaterials([...studentMaterials, ...(teacherPayload.materials || [])] as Material[]);
     } catch (error) {
       console.error("Unexpected error:", error);
       setMessage("Something went wrong while loading learning materials.");
@@ -520,9 +523,7 @@ export default function StudentMaterialsPage() {
                     }}
                   >
                     <a
-                      href={material.file_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={material.material_type.toLowerCase() === "book" || material.material_type.toLowerCase() === "pdf" || material.material_type.toLowerCase() === "notes" || material.material_type.toLowerCase() === "exercise" || material.material_type.toLowerCase() === "revision" ? `/student/materials/read?url=${encodeURIComponent(material.file_url)}&title=${encodeURIComponent(material.title)}` : material.file_url}
                       style={{
                         flex: 1,
                         minWidth: "100px",

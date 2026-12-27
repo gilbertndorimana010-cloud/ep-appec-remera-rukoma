@@ -83,7 +83,7 @@ function PDFReaderContent() {
               fontSize: "22px",
             }}
           >
-            📚 EP APPEC PDF Reader
+            EP APPEC PDF Reader
           </h1>
 
           <p

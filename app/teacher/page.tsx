@@ -127,6 +127,10 @@ export default async function TeacherPage() {
             Homework and Exercises
             <p style={{ fontWeight: 400, marginTop: 8 }}>Create daily homework, set due dates, and manage student submissions.</p>
           </Link>
+          <Link href="/teacher/materials" style={{ display: "block", padding: 20, borderRadius: 12, background: "#eef2ff", color: "#3730a3", textDecoration: "none", fontWeight: 800 }}>
+            My Learning Materials
+            <p style={{ fontWeight: 400, marginTop: 8 }}>Upload books, notes, exercises and revision PDFs for your assigned classes and subjects.</p>
+          </Link>
           <Link href="/teacher/courses" style={{ display: "block", padding: 20, borderRadius: 12, background: "#f8fafc", color: "#334155", textDecoration: "none", fontWeight: 800 }}>
             Courses and Lessons
             <p style={{ fontWeight: 400, marginTop: 8 }}>Manage learning content and lessons.</p>

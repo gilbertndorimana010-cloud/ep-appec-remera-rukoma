@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "../../utils/supabase/client";
+import LeadershipInvitations from "./leadership-invitations";
 
 export default function AdminDashboardPage() {
   const supabase = createClient();
@@ -149,6 +150,8 @@ export default function AdminDashboardPage() {
             icon="ACTIVE"
           />
         </div>
+
+        <LeadershipInvitations />
 
         {/* MANAGEMENT */}
         <div
@@ -373,6 +376,7 @@ function ManagementCard({
     </Link>
   );
 }
+
 
 
 

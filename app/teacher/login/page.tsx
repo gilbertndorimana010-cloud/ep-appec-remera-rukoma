@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 export default function TeacherLoginPage() {
   const router = useRouter();
@@ -82,7 +83,7 @@ export default function TeacherLoginPage() {
               fontWeight: "bold",
             }}
           >
-            TR
+            <Image src="/school-logo.png" alt="EP APPEC Remera Rukoma school logo" width={64} height={65} style={{ objectFit: "contain" }} />
           </div>
 
           <h1

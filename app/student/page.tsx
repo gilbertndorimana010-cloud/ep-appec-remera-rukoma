@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/utils/supabase/server";
 
 export default async function StudentPage() {
@@ -29,9 +30,7 @@ export default async function StudentPage() {
 
         <Link href="/student" className="student-home-logo">
 
-          <div className="student-home-logo-mark">
-            EP
-          </div>
+          <Image src="/school-logo.png" alt="EP APPEC Remera Rukoma school logo" width={44} height={44} className="student-home-logo-mark" style={{ objectFit: "contain" }} />
 
           <div className="student-home-logo-text">
             <strong>EP APPEC</strong>
@@ -428,5 +427,3 @@ export default async function StudentPage() {
     </main>
   );
 }
-
-

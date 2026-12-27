@@ -1,4 +1,5 @@
-﻿import DosAcademicDashboard from "./dos/academic-dashboard";
+import DosAcademicDashboard from "./dos/academic-dashboard";
+import Image from "next/image";
 
 type LeadershipRole = "headteacher" | "dos";
 
@@ -31,10 +32,15 @@ export default function LeadershipDashboard({
             borderRadius: 12,
           }}
         >
-          <h1 style={{ margin: 0, fontSize: 26 }}>
-            EP APPEC Remera Rukoma
-          </h1>
-          <p style={{ marginBottom: 0 }}>{title}</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <Image src="/school-logo.png" alt="EP APPEC Remera Rukoma school logo" width={64} height={65} style={{ objectFit: "contain" }} />
+            <div>
+              <h1 style={{ margin: 0, fontSize: 26 }}>
+                EP APPEC Remera Rukoma
+              </h1>
+              <p style={{ marginBottom: 0 }}>{title}</p>
+            </div>
+          </div>
         </header>
 
         <section

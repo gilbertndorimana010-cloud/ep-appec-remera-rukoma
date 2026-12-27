@@ -1,9 +1,9 @@
-﻿
 "use client";
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../utils/supabase/client";
+import Image from "next/image";
 
 export default function StudentLoginPage() {
   const router = useRouter();
@@ -30,8 +30,6 @@ export default function StudentLoginPage() {
     try {
       let email = identifier;
 
-      // Students can use their username or email.
-      // Teachers and administrators should use their email.
       if (!identifier.includes("@")) {
         const { data: student, error: studentError } = await supabase
           .from("students")
@@ -48,7 +46,6 @@ export default function StudentLoginPage() {
         email = student.email;
       }
 
-      // Authenticate with Supabase.
       const { error: loginError } =
         await supabase.auth.signInWithPassword({
           email,
@@ -61,7 +58,6 @@ export default function StudentLoginPage() {
         return;
       }
 
-      // Verify the account role securely on the server.
       const response = await fetch("/api/auth/role", {
         method: "GET",
         cache: "no-store",
@@ -80,6 +76,8 @@ export default function StudentLoginPage() {
         student: "/student",
         teacher: "/teacher",
         admin: "/admin",
+        headteacher: "/headteacher",
+        dos: "/dos",
       };
 
       const destination = destinations[result.role];
@@ -91,7 +89,6 @@ export default function StudentLoginPage() {
         return;
       }
 
-      // Preserve a valid requested page inside the user's dashboard.
       const params = new URLSearchParams(window.location.search);
       const redirect = params.get("redirect");
 
@@ -121,19 +118,8 @@ export default function StudentLoginPage() {
         fontFamily: "Arial, sans-serif",
       }}
     >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "430px",
-        }}
-      >
-        {/* BRAND */}
-        <div
-          style={{
-            textAlign: "center",
-            marginBottom: "25px",
-          }}
-        >
+      <div style={{ width: "100%", maxWidth: "430px" }}>
+        <div style={{ textAlign: "center", marginBottom: "25px" }}>
           <div
             style={{
               width: "72px",
@@ -150,32 +136,18 @@ export default function StudentLoginPage() {
               boxShadow: "0 5px 15px rgba(18,60,105,0.18)",
             }}
           >
-            EP
+            <Image src="/school-logo.png" alt="EP APPEC Remera Rukoma school logo" width={72} height={73} style={{ objectFit: "contain" }} />
           </div>
 
-          <h1
-            style={{
-              margin: 0,
-              color: "#123c69",
-              fontSize: "23px",
-              fontWeight: "700",
-            }}
-          >
+          <h1 style={{ margin: 0, color: "#123c69", fontSize: "23px", fontWeight: "700" }}>
             EP APPEC
           </h1>
 
-          <p
-            style={{
-              margin: "5px 0 0",
-              color: "#555",
-              fontSize: "15px",
-            }}
-          >
+          <p style={{ margin: "5px 0 0", color: "#555", fontSize: "15px" }}>
             Remera Rukoma E-Learning Platform
           </p>
         </div>
 
-        {/* LOGIN CARD */}
         <div
           style={{
             background: "#ffffff",
@@ -185,45 +157,20 @@ export default function StudentLoginPage() {
             border: "1px solid #e5e7eb",
           }}
         >
-          <div
-            style={{
-              textAlign: "center",
-              marginBottom: "30px",
-            }}
-          >
-            <h2
-              style={{
-                margin: 0,
-                color: "#222",
-                fontSize: "28px",
-              }}
-            >
+          <div style={{ textAlign: "center", marginBottom: "30px" }}>
+            <h2 style={{ margin: 0, color: "#222", fontSize: "28px" }}>
               Welcome Back
             </h2>
 
-            <p
-              style={{
-                margin: "9px 0 0",
-                color: "#777",
-                fontSize: "15px",
-                lineHeight: "1.5",
-              }}
-            >
+            <p style={{ margin: "9px 0 0", color: "#777", fontSize: "15px", lineHeight: "1.5" }}>
               Sign in to continue to your account.
             </p>
           </div>
 
           <form onSubmit={handleLogin}>
-            {/* USERNAME OR EMAIL */}
             <label
               htmlFor="username"
-              style={{
-                display: "block",
-                marginBottom: "8px",
-                color: "#333",
-                fontWeight: "600",
-                fontSize: "14px",
-              }}
+              style={{ display: "block", marginBottom: "8px", color: "#333", fontWeight: "600", fontSize: "14px" }}
             >
               Username or Email
             </label>
@@ -232,9 +179,7 @@ export default function StudentLoginPage() {
               id="username"
               type="text"
               value={usernameOrEmail}
-              onChange={(event) =>
-                setUsernameOrEmail(event.target.value)
-              }
+              onChange={(event) => setUsernameOrEmail(event.target.value)}
               placeholder="Enter your username or email"
               autoComplete="username"
               required
@@ -250,16 +195,9 @@ export default function StudentLoginPage() {
               }}
             />
 
-            {/* PASSWORD */}
             <label
               htmlFor="password"
-              style={{
-                display: "block",
-                marginBottom: "8px",
-                color: "#333",
-                fontWeight: "600",
-                fontSize: "14px",
-              }}
+              style={{ display: "block", marginBottom: "8px", color: "#333", fontWeight: "600", fontSize: "14px" }}
             >
               Password
             </label>
@@ -268,9 +206,7 @@ export default function StudentLoginPage() {
               id="password"
               type="password"
               value={password}
-              onChange={(event) =>
-                setPassword(event.target.value)
-              }
+              onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter your password"
               autoComplete="current-password"
               required
@@ -286,7 +222,6 @@ export default function StudentLoginPage() {
               }}
             />
 
-            {/* ERROR */}
             {error && (
               <div
                 style={{
@@ -303,7 +238,6 @@ export default function StudentLoginPage() {
               </div>
             )}
 
-            {/* LOGIN BUTTON */}
             <button
               type="submit"
               disabled={loading}
@@ -324,27 +258,15 @@ export default function StudentLoginPage() {
             </button>
           </form>
 
-          {/* LOST PASSWORD */}
-          <div
-            style={{
-              textAlign: "center",
-              marginTop: "22px",
-            }}
-          >
+          <div style={{ textAlign: "center", marginTop: "22px" }}>
             <a
               href="/login/forgot-password"
-              style={{
-                color: "#123c69",
-                textDecoration: "none",
-                fontSize: "14px",
-                fontWeight: "600",
-              }}
+              style={{ color: "#123c69", textDecoration: "none", fontSize: "14px", fontWeight: "600" }}
             >
               Lost password?
             </a>
           </div>
 
-          {/* ACCOUNT MESSAGE */}
           <div
             style={{
               textAlign: "center",
@@ -353,51 +275,25 @@ export default function StudentLoginPage() {
               borderTop: "1px solid #eeeeee",
             }}
           >
-            <p
-              style={{
-                margin: "0 0 10px",
-                color: "#777",
-                fontSize: "14px",
-              }}
-            >
+            <p style={{ margin: "0 0 10px", color: "#777", fontSize: "14px" }}>
               Don't have an account?
             </p>
 
-            <p
-              style={{
-                margin: 0,
-                color: "#555",
-                fontSize: "13px",
-                lineHeight: "1.5",
-              }}
-            >
-              Contact the school administration to create
-              your school account.
+            <p style={{ margin: 0, color: "#555", fontSize: "13px", lineHeight: "1.5" }}>
+              Contact the school administration to create your school account.
             </p>
           </div>
 
-          {/* BACK HOME */}
-          <div
-            style={{
-              textAlign: "center",
-              marginTop: "25px",
-            }}
-          >
+          <div style={{ textAlign: "center", marginTop: "25px" }}>
             <a
               href="/"
-              style={{
-                color: "#123c69",
-                textDecoration: "none",
-                fontSize: "14px",
-                fontWeight: "600",
-              }}
+              style={{ color: "#123c69", textDecoration: "none", fontSize: "14px", fontWeight: "600" }}
             >
               ← Back to Home
             </a>
           </div>
         </div>
 
-        {/* FOOTER */}
         <div
           style={{
             textAlign: "center",

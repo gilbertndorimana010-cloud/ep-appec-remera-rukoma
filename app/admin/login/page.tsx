@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../utils/supabase/client";
+import Image from "next/image";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -109,7 +110,7 @@ export default function AdminLoginPage() {
               fontWeight: "bold",
             }}
           >
-            EP
+            <Image src="/school-logo.png" alt="EP APPEC Remera Rukoma school logo" width={64} height={65} style={{ objectFit: "contain" }} />
           </div>
 
           <h1

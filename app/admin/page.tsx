@@ -1,8 +1,9 @@
-﻿
+
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "../../utils/supabase/client";
 import LeadershipInvitations from "./leadership-invitations";
 
@@ -75,8 +76,7 @@ export default function AdminDashboardPage() {
           flexWrap: "wrap",
         }}
       >
-        <div>
-          <h1
+        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}><Image src="/school-logo.png" alt="EP APPEC Remera Rukoma school logo" width={64} height={65} style={{ objectFit: "contain" }} /><div><h1
             style={{
               margin: 0,
               color: "#123c69",
@@ -94,6 +94,7 @@ export default function AdminDashboardPage() {
           >
             EP APPEC Remera Rukoma E-Learning Platform
           </p>
+        </div>
         </div>
 
         <Link
@@ -376,9 +377,3 @@ function ManagementCard({
     </Link>
   );
 }
-
-
-
-
-
-

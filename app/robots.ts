@@ -1,4 +1,4 @@
-﻿import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -12,6 +12,6 @@ export default function robots(): MetadataRoute.Robots {
         "/api/",
       ],
     },
-    sitemap: "https://ep-appec-remera-rukoma.vercel.app/sitemap.xml",
+    sitemap: "https://epappec-remera-rukoma.rw/sitemap.xml",
   };
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 
@@ -63,10 +64,13 @@ export default async function TeacherPage() {
   return (
     <main style={{ maxWidth: 1150, margin: "0 auto", padding: "30px 20px", color: "#172033" }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
-        <div>
-          <p style={{ color: "#64748b", fontSize: 12, fontWeight: 800, letterSpacing: 1 }}>EP APPEC REMERA RUKOMA</p>
-          <h1 style={{ fontSize: 30, fontWeight: 800 }}>Welcome, {teacherName}</h1>
-          <p style={{ color: "#64748b", marginTop: 6 }}>Your teaching dashboard and assigned responsibilities.</p>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <Image src="/school-logo.png" alt="EP APPEC Remera Rukoma school logo" width={64} height={65} style={{ objectFit: "contain" }} />
+          <div>
+            <p style={{ color: "#64748b", fontSize: 12, fontWeight: 800, letterSpacing: 1 }}>EP APPEC REMERA RUKOMA</p>
+            <h1 style={{ fontSize: 30, fontWeight: 800 }}>Welcome, {teacherName}</h1>
+            <p style={{ color: "#64748b", marginTop: 6 }}>Your teaching dashboard and assigned responsibilities.</p>
+          </div>
         </div>
         <Link href="/" style={{ color: "#155eef", fontWeight: 700 }}>School Home</Link>
       </header>

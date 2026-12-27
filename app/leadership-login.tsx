@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 type LeadershipRole = "headteacher" | "dos";
 
@@ -17,7 +18,6 @@ export default function LeadershipLogin({
   const [loading, setLoading] = useState(false);
 
   const title = role === "headteacher" ? "Headteacher Portal" : "DOS Portal";
-  const initials = role === "headteacher" ? "HT" : "DOS";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,7 +85,7 @@ export default function LeadershipLogin({
             fontWeight: 700,
           }}
         >
-          {initials}
+          <Image src="/school-logo.png" alt="EP APPEC Remera Rukoma school logo" width={64} height={65} style={{ objectFit: "contain" }} />
         </div>
 
         <h1 style={{ textAlign: "center", color: "#123c69", fontSize: 23 }}>

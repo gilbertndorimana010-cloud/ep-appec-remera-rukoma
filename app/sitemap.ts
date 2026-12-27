@@ -1,9 +1,9 @@
-﻿import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
-      url: "https://ep-appec-remera-rukoma.vercel.app",
+      url: "https://epappec-remera-rukoma.rw",
       lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 1,

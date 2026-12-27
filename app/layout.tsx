@@ -1,7 +1,7 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import "./globals.css";
 
-const siteUrl = "https://ep-appec-remera-rukoma.vercel.app";
+const siteUrl = "https://epappec-remera-rukoma.rw";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

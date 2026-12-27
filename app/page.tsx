@@ -1,4 +1,4 @@
-
+﻿
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./page.module.css";
@@ -144,9 +144,9 @@ export default async function HomePage() {
                 <div className={styles.sideText}>
                   EP APPEC Remera Rukoma
                   <br />
-                  Email: epappec@gmail.com
+                  Email: kalisajeanbaptiste33@gmail.com
                   <br />
-                  Phone: 0792441035
+                  IT Support: 0792441035<br />Headteacher: 0788598431<br />DOS: 0789963209
                 </div>
               </section>
 
@@ -211,7 +211,7 @@ export default async function HomePage() {
             <div className={styles.content}>
               <section className={styles.hero}>
                 <div className={styles.heroLabel}>
-                  EP APPEC REMERA RUKOMA Â· KAMONYI DISTRICT
+                  EP APPEC REMERA RUKOMA &middot; KAMONYI DISTRICT
                 </div>
 
                 <h1>
@@ -246,7 +246,7 @@ export default async function HomePage() {
                 <div className={styles.sideCard}>
                   <div className={styles.sideText}>
                     EP APPEC Remera Rukoma is located in Rukoma Sector,
-                    Kamonyi District, Rwanda. This platform provides learners
+                    Kamonyi District, Rwanda. We support learners
                     and teachers with access to digital learning materials,
                     courses and educational activities.
                   </div>
@@ -293,7 +293,7 @@ export default async function HomePage() {
                       Learn how to access courses, study lessons, find
                       materials and follow assignments.
                     </p>
-                    <span>Access student area â†’</span>
+                    <span>Access student area &rarr;</span>
                   </Link>
 
                   <Link href="/login" className={styles.guideCard}>
@@ -302,7 +302,7 @@ export default async function HomePage() {
                       Learn how to access teaching tools, courses, lessons
                       and learning resources.
                     </p>
-                    <span>Access teacher area â†’</span>
+                    <span>Access teacher area &rarr;</span>
                   </Link>
                 </div>
               </section>
@@ -317,13 +317,13 @@ export default async function HomePage() {
 
                 <div className={styles.quickAccess}>
                   <Link href="/login" className={styles.quickCard}>
-                    Student Portal â†’
+                    Student Portal &rarr;
                   </Link>
                   <Link href="/teacher/login" className={styles.quickCard}>
-                    Teacher Portal â†’
+                    Teacher Portal &rarr;
                   </Link>
                   <Link href="/admin/login" className={styles.quickCard}>
-                    Admin Portal â†’
+                    Admin Portal &rarr;
                   </Link>
                 </div>
               </section>
@@ -344,18 +344,20 @@ export default async function HomePage() {
           <div className={styles.contactGrid}>
             <div className={styles.contactItem}>
               <strong>School Location</strong>
-              <span>Rukoma Sector, Kamonyi District, Rwanda</span>
+              Kamonyi District &middot; Rukoma Sector &middot; Rwanda
             </div>
 
             <div className={styles.contactItem}>
               <strong>Email Address</strong>
-              <span>epappec@gmail.com</span>
+              <span>kalisajeanbaptiste33@gmail.com</span>
             </div>
 
             <div className={styles.contactItem}>
-              <strong>Telephone</strong>
-              <span>0792441035</span>
-            </div>
+  <strong>Telephone</strong>
+  <span>IT Support: 0792441035</span>
+  <span>Headteacher: 0788598431</span>
+  <span>DOS: 0789963209</span>
+</div>
           </div>
         </div>
       </section>
@@ -368,11 +370,11 @@ export default async function HomePage() {
           </div>
 
           <div className={styles.footerMuted}>
-            Kamonyi District Â· Rukoma Sector Â· Rwanda
+            Kamonyi District &middot; Rukoma Sector &middot; Rwanda
           </div>
 
           <div className={styles.footerMuted}>
-            Â© 2026 EP APPEC Remera Rukoma
+            &copy; 2026 EP APPEC Remera Rukoma
             <br />
             Developed by IT GILBERT NDORIMANA
           </div>
@@ -381,6 +383,8 @@ export default async function HomePage() {
     </div>
   );
 }
+
+
 
 
 

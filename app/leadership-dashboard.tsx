@@ -1,4 +1,6 @@
-﻿type LeadershipRole = "headteacher" | "dos";
+﻿import DosAcademicDashboard from "./dos/academic-dashboard";
+
+type LeadershipRole = "headteacher" | "dos";
 
 export default function LeadershipDashboard({
   role,
@@ -46,9 +48,14 @@ export default function LeadershipDashboard({
         >
           <h2 style={{ color: "#123c69", marginTop: 0 }}>Welcome</h2>
           <p style={{ color: "#475569" }}>{description}</p>
-          <p style={{ color: "#64748b", fontSize: 14 }}>
-            Your leadership portal is ready for the next stage of setup.
-          </p>
+
+          {isHeadteacher ? (
+            <p style={{ color: "#64748b", fontSize: 14 }}>
+              Your leadership portal is ready for the next stage of setup.
+            </p>
+          ) : (
+            <DosAcademicDashboard />
+          )}
         </section>
 
         <p
